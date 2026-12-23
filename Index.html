@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Hide & Seek GPS</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;background:#0b1020;color:#fff;margin:0;padding:16px;display:flex;justify-content:center}
+.card{background:#151b30;border-radius:16px;padding:18px;width:100%;max-width:400px}
+h1{margin:0 0 8px;font-size:1.4rem;text-align:center}
+p{margin:0 0 12px;font-size:.88rem;opacity:.8;text-align:center}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #2b3556;background:#0b1020;color:#fff;font-size:1rem;margin-bottom:10px}
+.row{display:flex;gap:8px;margin-bottom:10px}
+button{flex:1;padding:13px;border-radius:99px;border:0;font-weight:700;font-size:.95rem;color:#fff;cursor:pointer}
+.w{width:100%;margin-top:8px}.pur{background:#8b5cf6}.blu{background:#3b82f6}.red{background:#ff4b5c}.grn{background:#10b981}.ind{background:#6366f1}.amb{background:#f59e0b;color:#000}.drk{background:#2b3556;font-size:.82rem;padding:10px}
+.box{background:#0b1020;border:1px solid #2b3556;border-radius:12px;padding:14px;text-align:center;margin:12px 0}
+.code{font-size:2rem;font-weight:900;letter-spacing:4px;color:#a78bfa}
+.tmr{font-size:2.4rem;font-weight:800;color:#38bdf8}
+.item{background:#0b1020;border:1px solid #2b3556;border-radius:10px;padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+.item a{background:#ff4b5c;color:#fff;text-decoration:none;padding:7px 12px;border-radius:99px;font-size:.8rem;font-weight:700}
+.tag{padding:3px 8px;border-radius:99px;font-size:.72rem;font-weight:700;text-transform:uppercase}
+.hid{display:none}
+</style>
+</head>
+<body>
+<div id="sHome" class="card">
+<h1>Hide &amp; Seek GPS</h1>
+<p>Host a room, pick teams, and auto-ping Hiders every 5 min.</p>
+<input id="inName" placeholder="Your Name" maxlength="18">
+<button class="pur w" onclick="initRoom(true)">Host New Game</button>
+<p style="margin:10px 0 8px">— OR JOIN EXISTING ROOM —</p>
+<input id="inCode" placeholder="4-Letter Code" maxlength="6" style="text-transform:uppercase;text-align:center;letter-spacing:2px">
+<button class="blu w" onclick="initRoom(false)">Join Game</button>
+</div>
+
+<div id="sLobby" class="card hid">
+<div class="box" style="border:2px dashed #8b5cf6">
+<div style="font-size:.72rem;opacity:.75">GAME CODE</div>
+<div id="txtCode" class="code">----</div>
+<div id="txtRound" style="font-size:.8rem;color:#38bdf8">Round 1 Lobby</div>
+</div>
+<p style="margin-bottom:8px">Pick your role:</p>
+<div class="row">
+<button class="blu" onclick="setRole('hider')">Hider</button>
+<button class="red" onclick="setRole('seeker')">Seeker</button>
+</div>
+<div id="listLobby"></div>
+<button id="btnStart" class="grn w hid" onclick="hostStart()">Start Round</button>
+<p id="txtWait" style="margin-top:10px">Waiting for Host to start...</p>
+<button class="drk w" onclick="location.reload()">Leave Room</button>
+</div>
+
+<div id="sHider" class="card hid">
+<div style="text-align:center"><span class="tag blu">Hider</span><h1 id="tHider"></h1></div>
+<div class="box">
+<div style="font-size:.8rem;opacity:.8">Next Automatic Pin In</div>
+<div id="txtTmr" class="tmr">05:00</div>
+<div id="txtSt" style="font-size:.82rem;opacity:.85;margin-top:6px">Locking GPS...</div>
+</div>
+<button class="grn w" onclick="pingNow(true)">Ping Location Now</button>
+<button class="ind w" onclick="sendSms()">Backup: Text Apple Maps Pin</button>
+<p style="margin-top:8px;font-size:.75rem">Keep Safari open &amp; unlocked during the round.</p>
+<button id="endH" class="amb w hid" onclick="hostReset()">End Round &amp; Return to Lobby</button>
+</div>
+
+<div id="sSeeker" class="card hid">
+<div style="text-align:center"><span class="tag red">Seeker</span><h1 id="tSeeker"></h1><p>Hiders' 5-min GPS pins</p></div>
+<div id="listPins"><p>Waiting for first ping...</p></div>
+<button id="endS" class="amb w hid" onclick="hostReset()">End Round &amp; Return to Lobby</button>
+</div>
+
+<script>
+const RELAY=["https:/","ntfy.sh","hs_v3_"].join("/");
+const MAPS=["https:/","https://apple.com","?ll="].join("/");
+const SEC=300;
+let me={name:"",code:"",host:false,role:"none",c:null},st={mode:"lobby",rnd:1,ts:0},pl={},pins={},lastTs=0,left=SEC,tid=null;
+const $=id=>document.getElementById(id);
+const show=id=>["sHome","sLobby","sHider","sSeeker"].forEach(s=>$(s).classList.toggle("hid",s!==id));
+const post=(t,x={})=>fetch(RELAY+me.code,{method:"POST",body:JSON.stringify({t,s:me.name,h:me.host,ts:Date.now(),...x})}).catch(()=>{});
+
+function initRoom(host){
+const name=$("inName").value.trim(),code=host?Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""):$("inCode").value.trim().toUpperCase();
+if(!name||!code)return alert("Enter Name and Code!");
+me={name,code,host,role:"none",c:null};
+if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(()=>{});
+$("txtCode").textContent=code;
+if(host){$("btnStart").classList.remove("hid");$("txtWait").classList.add("hid");$("endH").classList.remove("hid");$("endS").classList.remove("hid");}
+show("sLobby");post("join",{r:"none"});setInterval(()=>post("join",{r:me.role}),10000);poll();setInterval(poll,3000);
+}
+function setRole(r){me.role=r;pl[me.name]={n:me.name,r,h:me.host};drawLobby();post("join",{r});}
+function hostStart(){if(me.role==="none")return alert("Pick Hider or Seeker!");st={mode:"play",rnd:st.rnd,ts:Date.now()};post("start",st);goPlay();}
+function hostReset(){st={mode:"lobby",rnd:st.rnd+1,ts:0};pins={};post("reset",{rnd:st.rnd});goLobby();}
+
+function goPlay(){
+clearInterval(tid);pins={};
+if(me.role==="hider"){
+$("tHider").textContent=`${me.name} • Round ${st.rnd}`;show("sHider");pingNow(true);
+tid=setInterval(()=>{if(--left<=0){pingNow(true);left=SEC;}$("txtTmr").textContent=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;},1000);
+}else{$("tSeeker").textContent=`${me.name} • Round ${st.rnd}`;$("listPins").innerHTML="<p>Waiting for first ping...</p>";show("sSeeker");}
+}
+function goLobby(){clearInterval(tid);$("txtRound").textContent=`Round ${st.rnd} Lobby`;show("sLobby");drawLobby();}
+
+function pingNow(rst){
+$("txtSt").textContent="Getting GPS...";
+navigator.geolocation.getCurrentPosition(p=>{
+const lat=p.coords.latitude.toFixed(6),lng=p.coords.longitude.toFixed(6),tm=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+me.c={lat,lng,tm};post("pin",{lat,lng,tm,rnd:st.rnd});$("txtSt").textContent=`Last pin sent at ${tm}`;if(rst)left=SEC;
+},()=>$("txtSt").textContent="Enable Safari Location in Settings!",{enableHighAccuracy:true,timeout:10000});
+}
+function sendSms(){if(!me.c)return alert("Tap Ping Location Now first!");location.href=`sms:&body=${encodeURIComponent(`Hide & Seek (${me.name} at ${me.c.tm}): ${MAPS}${me.c.lat},${me.c.lng}&q=${me.name}`)}`;}
+
+async function poll(){
+try{
+const res=await fetch(`${RELAY}${me.code}/json?poll=1&since=2h`),lines=(await res.text()).trim().split("\n");let chg=false;
+lines.forEach(l=>{
+if(!l)return;const pkt=JSON.parse(l);if(pkt.event!=="message"||!pkt.message)return;const m=JSON.parse(pkt.message);if(m.ts<=lastTs)return;lastTs=m.ts;
+if(m.t==="join")pl[m.s]={n:m.s,r:m.r,h:m.h};
+if(m.t==="start"&&(st.mode!=="play"||st.ts!==m.ts)){st={mode:"play",rnd:m.rnd,ts:m.ts};chg=true;}
+if(m.t==="reset"&&(st.mode!=="lobby"||st.rnd!==m.rnd)){st={mode:"lobby",rnd:m.rnd,ts:0};chg=true;}
+if(m.t==="pin"&&m.rnd===st.rnd&&(!pins[m.s]||m.ts>pins[m.s].ts))pins[m.s]=m;
+});
+if(chg)st.mode==="play"?goPlay():goLobby();else if(st.mode==="lobby")drawLobby();else if(me.role==="seeker")drawPins();
+}catch(e){}
+}
+function drawLobby(){$("listLobby").innerHTML=Object.values(pl).map(p=>`<div class="item"><span><b>${p.n}</b>${p.h?" (Host)":""}</span><span class="tag ${p.r==="hider"?"blu":p.r==="seeker"?"red":"drk"}">${p.r==="none"?"Picking...":p.r}</span></div>`).join("");}
+function drawPins(){const l=Object.values(pins);if(!l.length)return;$("listPins").innerHTML=l.map(p=>`<div class="item"><div><b>${p.s}</b><br><span style="font-size:.78rem;opacity:.75">Ping: ${p.tm}</span></div><a href="${MAPS}${p.lat},${p.lng}&q=${encodeURIComponent(p.s)}" target="_blank">Apple Maps</a></div>`).join("");}
+</script>
+</body>
+</html>
