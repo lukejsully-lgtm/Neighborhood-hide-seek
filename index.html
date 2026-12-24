@@ -69,15 +69,19 @@ button{flex:1;padding:13px;border-radius:99px;border:0;font-weight:700;font-size
 <button id="endS" class="amb w hid" onclick="hostReset()">End Round &amp; Return to Lobby</button>
 </div>
 
-<script src="https://unpkg.com"></script>
 <script>
-const BROKER="wss://broker.hivemq."+"com:8884/mqtt";
+const BROKER="wss://broker.emqx."+"io:8084/mqtt";
 const MAPS="https://maps.apple."+"com/?ll=";
 const SEC=300;
-let me={name:"",code:"",host:false,role:"none",c:null},st={mode:"lobby",rnd:1,ts:0},pl={},pins={},client=null,left=SEC,tid=null;
+let me={name:"",code:"",host:false,role:"none",c:null},st={mode:"lobby",rnd:1,ts:0},pl={},pins={},client=null,left=SEC,tid=null,mqttReady=false;
 const $=id=>document.getElementById(id);
 const show=id=>["sHome","sLobby","sHider","sSeeker"].forEach(s=>$(s).classList.toggle("hid",s!==id));
-const topic=()=>"luke_hs_game_2027/"+me.code;
+const topic=()=>"luke_hs_2027/"+me.code;
+
+const s=document.createElement("script");
+s.src="https://unpkg."+"com/mqtt/dist/mqtt.min.js";
+s.onload=()=>{mqttReady=true;};
+document.head.appendChild(s);
 
 function pub(t,x={}){
   if(client&&client.connected){
@@ -85,22 +89,14 @@ function pub(t,x={}){
   }
 }
 
-function initRoom(host){
-  const name=$("inName").value.trim(),code=host?Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""):$("inCode").value.trim().toUpperCase();
-  if(!name||!code)return alert("Enter Name and Code!");
-  me={name,code,host,role:"none",c:null};
-  pl[name]={n:name,r:"none",h:host};
-  if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(()=>{});
-  $("txtCode").textContent=code;
-  if(host){$("btnStart").classList.remove("hid");$("txtWait").classList.add("hid");$("endH").classList.remove("hid");$("endS").classList.remove("hid");}
-  show("sLobby");drawLobby();
-
-  client=mqtt.connect(BROKER);
+function connectBroker(){
+  if(!mqttReady||typeof mqtt==="undefined"){setTimeout(connectBroker,300);return;}
+  client=mqtt.connect(BROKER,{keepalive:30,reconnectPeriod:2000});
   client.on("connect",()=>{
-    if($("netSt"))$("netSt").textContent="Connected live to room "+code;
+    if($("netSt"))$("netSt").textContent="Connected live to room "+me.code;
     client.subscribe(topic());
     pub("join",{r:me.role});
-    if(!host)pub("who",{});
+    if(!me.host)pub("who",{});
   });
   client.on("error",e=>{if($("netSt"))$("netSt").textContent="Sync error: "+e.message;});
   client.on("message",(tpc,buf)=>{
@@ -113,7 +109,19 @@ function initRoom(host){
       if(m.t==="pin"&&m.rnd===st.rnd&&(!pins[m.s]||m.ts>pins[m.s].ts)){pins[m.s]=m;if(me.role==="seeker")drawPins();}
     }catch(e){}
   });
-  setInterval(()=>pub("join",{r:me.role}),5000);
+}
+
+function initRoom(host){
+  const name=$("inName").value.trim(),code=host?Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""):$("inCode").value.trim().toUpperCase();
+  if(!name||!code)return alert("Enter Name and Code!");
+  me={name,code,host,role:"none",c:null};
+  pl[name]={n:name,r:"none",h:host};
+  if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(()=>{});
+  $("txtCode").textContent=code;
+  if(host){$("btnStart").classList.remove("hid");$("txtWait").classList.add("hid");$("endH").classList.remove("hid");$("endS").classList.remove("hid");}
+  show("sLobby");drawLobby();
+  connectBroker();
+  setInterval(()=>pub("join",{r:me.role}),4000);
 }
 function setRole(r){me.role=r;pl[me.name]={n:me.name,r,h:me.host};drawLobby();pub("join",{r});}
 function hostStart(){if(me.role==="none")return alert("Pick Hider or Seeker!");st={mode:"play",rnd:st.rnd,ts:Date.now()};pub("start",st);goPlay();}
