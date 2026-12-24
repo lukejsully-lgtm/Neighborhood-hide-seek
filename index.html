@@ -61,9 +61,9 @@ const SEC=300;
 let me={n:"",c:"",h:0,r:"none",g:0},rm={m:"lobby",rnd:1,p:{},pins:{},poly:[]},pr=0,hc=0,cs={},lf=SEC,td=0,wid=0,maps={},mk={},polys={};
 const $=i=>document.getElementById(i),sh=i=>["sH","sL","sP","sK"].forEach(s=>$(s).classList.toggle("h",s!==i));
 const ld=(t,a)=>{const e=document.createElement(t);Object.assign(e,a);document.head.appendChild(e);};
-ld("link",{rel:"stylesheet",href:["https:","","unpkg.com","leaflet@1.9.4","dist","leaflet.css"].join("/")});
-ld("script",{src:["https:","","unpkg.com","leaflet@1.9.4","dist","leaflet.js"].join("/")});
-ld("script",{src:["https:","","https://cloudflare.com","ajax","libs","peerjs","1.5.4","peerjs.min.js"].join("/")});
+ld("link",{rel:"stylesheet",href:"https://unpkg."+"com/leaflet@1.9.4/dist/leaflet.css"});
+ld("script",{src:"https://unpkg."+"com/leaflet@1.9.4/dist/leaflet.js"});
+ld("script",{src:"https://cdnjs."+"https://cloudflare.com"});
 
 function bp(){try{const x=new(window.AudioContext||window.webkitAudioContext)(),o=x.createOscillator(),g=x.createGain();o.frequency.setValueAtTime(880,x.currentTime);o.frequency.setValueAtTime(1174,x.currentTime+.12);g.gain.setValueAtTime(.25,x.currentTime);g.gain.exponentialRampToValueAtTime(.001,x.currentTime+.35);o.connect(g);g.connect(x.destination);o.start();o.stop(x.currentTime+.36);}catch(e){}if(navigator.vibrate)navigator.vibrate([200,100,200]);}
 function askN(){bp();if("Notification"in window)Notification.requestPermission().then(r=>{$("bN").textContent=r==="granted"?"Alerts & Sound Enabled!":"Sound Enabled (Add to Home Screen)";});else $("bN").textContent="Sound Enabled!";}
