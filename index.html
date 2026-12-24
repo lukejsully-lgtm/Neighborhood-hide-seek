@@ -14,7 +14,7 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid #2b3556;backgr
 button{flex:1;padding:13px;border-radius:99px;border:0;font-weight:700;font-size:.95rem;color:#fff;cursor:pointer}
 .w{width:100%;margin-top:8px}.pur{background:#8b5cf6}.blu{background:#3b82f6}.red{background:#ff4b5c}.grn{background:#10b981}.ind{background:#6366f1}.amb{background:#f59e0b;color:#000}.drk{background:#2b3556;font-size:.82rem;padding:10px}
 .box{background:#0b1020;border:1px solid #2b3556;border-radius:12px;padding:14px;text-align:center;margin:12px 0}
-.code{font-size:2rem;font-weight:900;letter-spacing:4px;color:#a78bfa}
+.code{font-size:1.8rem;font-weight:900;letter-spacing:2px;color:#a78bfa;user-select:all}
 .tmr{font-size:2.4rem;font-weight:800;color:#38bdf8}
 .item{background:#0b1020;border:1px solid #2b3556;border-radius:10px;padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
 .item a{background:#ff4b5c;color:#fff;text-decoration:none;padding:7px 12px;border-radius:99px;font-size:.8rem;font-weight:700}
@@ -29,13 +29,13 @@ button{flex:1;padding:13px;border-radius:99px;border:0;font-weight:700;font-size
 <input id="inName" placeholder="Your Name" maxlength="18">
 <button class="pur w" onclick="initRoom(true)">Host New Game</button>
 <p style="margin:10px 0 8px">— OR JOIN EXISTING ROOM —</p>
-<input id="inCode" placeholder="4-Letter Code" maxlength="6" style="text-transform:uppercase;text-align:center;letter-spacing:2px">
+<input id="inCode" placeholder="Enter Game Code (Case-Sensitive)" maxlength="16" style="text-align:center;letter-spacing:1px">
 <button class="blu w" onclick="initRoom(false)">Join Game</button>
 </div>
 
 <div id="sLobby" class="card hid">
 <div class="box" style="border:2px dashed #8b5cf6">
-<div style="font-size:.72rem;opacity:.75">GAME CODE</div>
+<div style="font-size:.72rem;opacity:.75">GAME CODE (MATCH UPPER/LOWERCASE)</div>
 <div id="txtCode" class="code">----</div>
 <div id="txtRound" style="font-size:.8rem;color:#38bdf8">Round 1 Lobby</div>
 </div>
@@ -71,52 +71,56 @@ button{flex:1;padding:13px;border-radius:99px;border:0;font-weight:700;font-size
 
 <script>
 const KV="https://keyvalue.immanuel."+"co/api/KeyVal/";
-const KV="https://keyvalue.immanuel."+"co/api/KeyVal/";
 const MAPS="https://maps.apple."+"com/?ll=";
 const SEC=300;
 let me={name:"",code:"",host:false,role:"none",c:null},room={mode:"lobby",rnd:1,players:{},pins:{}},left=SEC,tid=null,statusMsg="Connecting...";
 const $=id=>document.getElementById(id);
 const show=id=>["sHome","sLobby","sHider","sSeeker"].forEach(s=>$(s).classList.toggle("hid",s!==id));
-const appKey=()=>"lukehs27"+me.code.toLowerCase();
-
-async function ensureKey(){
-  await fetch(`${KV}GetValue/${appKey()}/init`,{method:"POST"}).catch(()=>{});
-}
 
 async function getRoom(){
   try{
-    const r=await fetch(`${KV}GetValue/${appKey()}/state?_=${Date.now()}`,{cache:"no-store"});
+    const r=await fetch(`${KV}GetValue/${me.code}/state?_=${Date.now()}`,{cache:"no-store"});
     if(!r.ok){statusMsg="Server status: "+r.status;return null;}
-    const txt=await r.text();
-    const clean=JSON.parse(txt);
+    const raw=JSON.parse(await r.text());
+    if(!raw){statusMsg="Waiting for room data...";return null;}
     statusMsg="Live synced • Room "+me.code;
-    return clean?JSON.parse(clean):null;
+    return JSON.parse(atob(raw));
   }catch(e){statusMsg="Sync error: "+e.message;return null;}
 }
 
 async function saveRoom(data){
   try{
-    const payload=encodeURIComponent(JSON.stringify(data));
-    const r=await fetch(`${KV}UpdateValue/${appKey()}/state/${payload}`,{method:"POST"});
+    const b64=btoa(JSON.stringify(data));
+    const r=await fetch(`${KV}UpdateValue/${me.code}/state/${b64}`,{method:"POST"});
     statusMsg=r.ok?"Live synced • Room "+me.code:"Save error: "+r.status;
   }catch(e){statusMsg="Save blocked: "+e.message;}
 }
 
 async function initRoom(host){
-  const name=$("inName").value.trim(),code=host?Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""):$("inCode").value.trim().toUpperCase();
-  if(!name||!code)return alert("Enter Name and Code!");
-  me={name,code,host,role:"none",c:null};
+  const name=$("inName").value.trim();
+  let code=$("inCode").value.trim();
+  if(!name)return alert("Enter your Name!");
+  if(!host&&!code)return alert("Enter the Game Code!");
+
   if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(()=>{});
-  $("txtCode").textContent=code;
-  if(host){$("btnStart").classList.remove("hid");$("txtWait").classList.add("hid");$("endH").classList.remove("hid");$("endS").classList.remove("hid");}
   show("sLobby");
+  $("txtCode").textContent=host?"...":code;
+  drawLobby();
 
   if(host){
+    try{
+      const kr=await fetch(`${KV}GetAppKey`);
+      code=JSON.parse(await kr.text());
+    }catch(e){statusMsg="Key error: "+e.message;return drawLobby();}
+    me={name,code,host:true,role:"none",c:null};
+    $("txtCode").textContent=code;
+    $("btnStart").classList.remove("hid");$("txtWait").classList.add("hid");$("endH").classList.remove("hid");$("endS").classList.remove("hid");
     room={mode:"lobby",rnd:1,players:{[name]:{n:name,r:"none",h:true}},pins:{}};
     drawLobby();
     await saveRoom(room);
   }else{
-    drawLobby();
+    me={name,code,host:false,role:"none",c:null};
+    $("txtCode").textContent=code;
     const cur=await getRoom();
     if(cur){room=cur;}
     room.players[name]={n:name,r:"none",h:false};
