@@ -55,8 +55,8 @@ button:active{transform:scale(.97)}
     <div id="tR" style="font-size:.82rem;color:#38bdf8;font-weight:600">Round 1 Lobby</div>
   </div>
   <div class="r">
-    <button class="blu" onclick="role('hider')">Hider</button>
-    <button class="red" onclick="role('seeker')">Seeker</button>
+<button class="blu" onclick="pickRole('hider')">Hider</button>
+<button class="red" onclick="pickRole('seeker')">Seeker</button>
   </div>
   <button id="bN" class="ind w" style="margin-top:0;margin-bottom:10px" onclick="askN()">Enable Ping Alerts &amp; Sound</button>
   <div id="hostZone" class="h" style="margin-top:8px">
@@ -192,7 +192,7 @@ function ap(nr){
 }
 
 const toH=m=>me.h?onH(m):(hc&&hc.open&&hc.send(m));
-function role(r){me.r=r;rm.p[me.n]={n:me.n,r,h:me.h,out:0};dL();toH({t:"r",n:me.n,r,out:0});}
+function pickRole(r){me.r=r;rm.p[me.n]={n:me.n,r,h:me.h,out:0};dL();toH({t:"r",n:me.n,r,out:0});}
 function hGo(){if(me.r==="none")return alert("Pick Hider or Seeker!");if(rm.poly.length>0&&rm.poly.length<3)return alert("Tap at least 3 boundary corners or clear boundary!");rm.m="play";rm.pins={};Object.values(rm.p).forEach(x=>x.out=0);bc();goP();}
 function hRs(){rm.m="lobby";rm.rnd=(rm.rnd||1)+1;rm.pins={};bc();goL();}
 
