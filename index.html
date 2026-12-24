@@ -71,16 +71,21 @@ button{flex:1;padding:13px;border-radius:99px;border:0;font-weight:700;font-size
 
 <script>
 const KV="https://keyvalue.immanuel."+"co/api/KeyVal/";
-const APP_KEY="luke_hs_2027_";
+const KV="https://keyvalue.immanuel."+"co/api/KeyVal/";
 const MAPS="https://maps.apple."+"com/?ll=";
 const SEC=300;
 let me={name:"",code:"",host:false,role:"none",c:null},room={mode:"lobby",rnd:1,players:{},pins:{}},left=SEC,tid=null,statusMsg="Connecting...";
 const $=id=>document.getElementById(id);
 const show=id=>["sHome","sLobby","sHider","sSeeker"].forEach(s=>$(s).classList.toggle("hid",s!==id));
+const appKey=()=>"lukehs27"+me.code.toLowerCase();
+
+async function ensureKey(){
+  await fetch(`${KV}GetValue/${appKey()}/init`,{method:"POST"}).catch(()=>{});
+}
 
 async function getRoom(){
   try{
-    const r=await fetch(`${KV}GetValue/${APP_KEY}${me.code}?_=${Date.now()}`,{cache:"no-store"});
+    const r=await fetch(`${KV}GetValue/${appKey()}/state?_=${Date.now()}`,{cache:"no-store"});
     if(!r.ok){statusMsg="Server status: "+r.status;return null;}
     const txt=await r.text();
     const clean=JSON.parse(txt);
@@ -92,7 +97,7 @@ async function getRoom(){
 async function saveRoom(data){
   try{
     const payload=encodeURIComponent(JSON.stringify(data));
-    const r=await fetch(`${KV}UpdateValue/${APP_KEY}${me.code}/${payload}`,{method:"POST"});
+    const r=await fetch(`${KV}UpdateValue/${appKey()}/state/${payload}`,{method:"POST"});
     statusMsg=r.ok?"Live synced • Room "+me.code:"Save error: "+r.status;
   }catch(e){statusMsg="Save blocked: "+e.message;}
 }
