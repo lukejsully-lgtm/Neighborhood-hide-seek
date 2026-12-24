@@ -5,21 +5,22 @@
 <title>Hide & Seek GPS</title>
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#090d16;color:#fff;margin:0;padding:16px;display:flex;justify-content:center}
-.c{background:#111827;border:1px solid #1f2937;border-radius:18px;padding:18px;width:100%;max-width:400px}
+.c{background:#111827;border:1px solid #1f2937;border-radius:18px;padding:18px;width:100%;max-width:410px}
 h1{margin:0 0 6px;font-size:1.4rem;text-align:center}p{margin:0 0 10px;font-size:.86rem;color:#94a3b8;text-align:center}
 input{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff;font-size:1rem;margin-bottom:10px}
-.r{display:flex;gap:8px;margin-bottom:8px}button{flex:1;padding:13px;border-radius:12px;border:0;font-weight:700;font-size:.95rem;color:#fff;cursor:pointer}
+.r{display:flex;gap:8px;margin-bottom:8px}button{flex:1;padding:12px;border-radius:12px;border:0;font-weight:700;font-size:.92rem;color:#fff;cursor:pointer}
 .w{width:100%;margin-top:8px}.pur{background:#7c3aed}.blu{background:#2563eb}.red{background:#e11d48}.grn{background:#059669}.ind{background:#4f46e5}.amb{background:#f59e0b;color:#000}.drk{background:#1e293b;font-size:.82rem;padding:10px}
 .bx{background:#090d16;border:1px solid #1e293b;border-radius:12px;padding:14px;text-align:center;margin:10px 0}
 .cd{font-size:2.1rem;font-weight:900;letter-spacing:5px;color:#a78bfa}.tm{font-size:2.5rem;font-weight:800;color:#38bdf8}
 .it{background:#090d16;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
 .it a{background:#e11d48;color:#fff;text-decoration:none;padding:7px 12px;border-radius:8px;font-size:.8rem;font-weight:700}
-.tg{padding:3px 8px;border-radius:99px;font-size:.7rem;font-weight:800;text-transform:uppercase}#map{height:220px;width:100%;border-radius:12px;margin:10px 0;border:1px solid #1e293b;background:#090d16}.h{display:none}
+.tg{padding:3px 8px;border-radius:99px;font-size:.7rem;font-weight:800;text-transform:uppercase}
+.mapBox{height:220px;width:100%;border-radius:12px;margin:8px 0;border:1px solid #1e293b;background:#090d16}.h{display:none}
 </style>
 </head>
 <body>
 <div id="sH" class="c">
-<h1>Hide &amp; Seek GPS</h1><p>Host a room, pick teams, and auto-ping Hiders every 5 min.</p>
+<h1>Hide &amp; Seek GPS</h1><p>Host a room, draw boundaries, and auto-ping Hiders every 5 min.</p>
 <input id="iN" placeholder="Your Name" maxlength="18"><button class="pur w" onclick="init(1)">Host New Game</button>
 <p style="margin:10px 0 8px">— OR JOIN EXISTING ROOM —</p>
 <input id="iC" placeholder="4-Letter Code" maxlength="6" style="text-transform:uppercase;text-align:center;letter-spacing:3px;font-weight:700">
@@ -29,61 +30,169 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;backgr
 <div class="bx" style="border:2px dashed #7c3aed" onclick="cp()"><div style="font-size:.7rem;color:#94a3b8">GAME CODE (TAP TO COPY)</div><div id="tC" class="cd">----</div><div id="tR" style="font-size:.8rem;color:#38bdf8">Round 1 Lobby</div></div>
 <div class="r"><button class="blu" onclick="role('hider')">Hider</button><button class="red" onclick="role('seeker')">Seeker</button></div>
 <button id="bN" class="ind w" style="font-size:.84rem;padding:10px" onclick="askN()">Enable Ping Alerts &amp; Sound</button>
+<div id="hostZone" class="h" style="margin-top:10px">
+  <p style="margin-bottom:4px;font-weight:700;color:#fff">Draw Play Boundary (Tap corners on map):</p>
+  <div id="mapDraw" class="mapBox"></div>
+  <div class="r"><button class="drk" onclick="undoPt()">Undo Point</button><button class="drk" onclick="clearPts()">Clear Boundary</button></div>
+</div>
 <div id="lL"></div><button id="bS" class="grn w h" onclick="hGo()">Start Round</button>
 <p id="tW" style="margin-top:10px">Waiting for Host to start...</p><p id="nS" style="font-size:.75rem;margin-top:8px">Connecting...</p>
 <button class="drk w" onclick="location.reload()">Leave Room</button>
 </div>
 <div id="sP" class="c h">
 <div style="text-align:center"><span class="tg blu">Hider</span><h1 id="tH"></h1></div>
-<div class="bx"><div style="font-size:.8rem;color:#94a3b8">Next Automatic Pin In</div><div id="tT" class="tm">05:00</div><div id="tS" style="font-size:.82rem;margin-top:6px">Locking GPS...</div></div>
+<div class="bx"><div style="font-size:.8rem;color:#94a3b8">Next Automatic Pin In</div><div id="tT" class="tm">05:00</div><div id="tS" style="font-size:.82rem;margin-top:6px">Locking GPS...</div><div id="bSt" style="font-size:.78rem;color:#10b981;margin-top:4px"></div></div>
+<div id="mapHider" class="mapBox"></div>
 <button class="grn w" onclick="ping(1)">Ping Location Now</button>
-<button class="red w" onclick="cgt()">I Got Caught! (Switch to Seeker)</button>
+<button class="red w" onclick="cgt('tagged')">I Got Caught! (Switch to Seeker)</button>
 <button class="ind w" onclick="sms()">Backup: Text Apple Maps Pin</button>
-<p style="margin-top:8px;font-size:.74rem">Keep app open &amp; unlocked during the round.</p>
 <button id="eH" class="amb w h" onclick="hRs()">End Round &amp; Return to Lobby</button>
 </div>
 <div id="sK" class="c h">
 <div style="text-align:center"><span class="tg red">Seeker</span><h1 id="tK"></h1><p>Live Hider Map &amp; 5-Min Pins</p></div>
-<div id="map"></div><div id="lP"><p>Waiting for first ping...</p></div>
+<div id="mapSeek" class="mapBox"></div><div id="lP"><p>Waiting for first ping...</p></div>
 <button id="eS" class="amb w h" onclick="hRs()">End Round &amp; Return to Lobby</button>
 </div>
 <script>
-const PFX="lukehs27_";
-const MAPS="https://maps.apple."+"com/?ll=";
-const TILE="https://{s}.tile.openstreetmap."+"org/{z}/{x}/{y}.png";
-const SEC=300;
-let me={n:"",c:"",h:0,r:"none",g:0},rm={m:"lobby",rnd:1,p:{},pins:{}},pr=0,hc=0,cs={},lf=SEC,td=0,mp=0,mk={};
+const MAPS=["https:","","maps"+"."+"apple.com","?ll="].join("/");
+let me={n:"",c:"",h:0,r:"none",g:0},rm={m:"lobby",rnd:1,p:{},pins:{},poly:[]},pr=0,hc=0,cs={},lf=SEC,td=0,wid=0,maps={},mk={},polys={};
 const $=i=>document.getElementById(i),sh=i=>["sH","sL","sP","sK"].forEach(s=>$(s).classList.toggle("h",s!==i));
 const ld=(t,a)=>{const e=document.createElement(t);Object.assign(e,a);document.head.appendChild(e);};
-ld("link",{rel:"stylesheet",href:"https://unpkg."+"com/leaflet@1.9.4/dist/leaflet.css"});
-ld("script",{src:"https://unpkg."+"com/leaflet@1.9.4/dist/leaflet.js"});
-ld("script",{src:"https://unpkg."+"com/peerjs@1.5.4/dist/peerjs.min.js"});
+ld("link",{rel:"stylesheet",href:["https:","","unpkg.com","leaflet@1.9.4","dist","leaflet.css"].join("/")});
+ld("script",{src:["https:","","unpkg.com","leaflet@1.9.4","dist","leaflet.js"].join("/")});
+ld("script",{src:["https:","","unpkg.com","peerjs@1.5.4","dist","peerjs.min.js"].join("/")});
+
 function bp(){try{const x=new(window.AudioContext||window.webkitAudioContext)(),o=x.createOscillator(),g=x.createGain();o.frequency.setValueAtTime(880,x.currentTime);o.frequency.setValueAtTime(1174,x.currentTime+.12);g.gain.setValueAtTime(.25,x.currentTime);g.gain.exponentialRampToValueAtTime(.001,x.currentTime+.35);o.connect(g);g.connect(x.destination);o.start();o.stop(x.currentTime+.36);}catch(e){}if(navigator.vibrate)navigator.vibrate([200,100,200]);}
 function askN(){bp();if("Notification"in window)Notification.requestPermission().then(r=>{$("bN").textContent=r==="granted"?"Alerts & Sound Enabled!":"Sound Enabled (Add to Home Screen)";});else $("bN").textContent="Sound Enabled!";}
 function ntf(t,b){bp();if("Notification"in window&&Notification.permission==="granted")try{new Notification(t,{body:b});}catch(e){}}
 function cp(){if(navigator.clipboard)navigator.clipboard.writeText(me.c);$("tR").textContent="Copied!";setTimeout(()=>$("tR").textContent="Round "+rm.rnd+" Lobby",1200);}
+
+function inPoly(pt,vs){
+  let x=pt[0],y=pt[1],inside=false;
+  for(let i=0,j=vs.length-1;i<vs.length;j=i++){
+    let xi=vs[i][0],yi=vs[i][1],xj=vs[j][0],yj=vs[j][1];
+    if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside;
+  }
+  return inside;
+}
+
+function mkMap(id,canDraw){
+  if(typeof L==="undefined")return null;
+  if(!maps[id]){
+    maps[id]=L.map(id).setView([33.95,-84.42],15);
+    L.tileLayer(TILE,{attribution:"OSM"}).addTo(maps[id]);
+    navigator.geolocation.getCurrentPosition(p=>maps[id].setView([p.coords.latitude,p.coords.longitude],16),()=>{});
+    if(canDraw)maps[id].on("click",e=>{rm.poly.push([e.latlng.lat,e.latlng.lng]);drawPoly("mapDraw");bc();});
+  }
+  setTimeout(()=>maps[id].invalidateSize(),200);
+  return maps[id];
+}
+
+function drawPoly(id){
+  const m=maps[id];if(!m||typeof L==="undefined")return;
+  if(polys[id])m.removeLayer(polys[id]);
+  if(rm.poly&&rm.poly.length){
+    polys[id]=rm.poly.length>=3?L.polygon(rm.poly,{color:"#8b5cf6",fillOpacity:0.15}).addTo(m):L.polyline(rm.poly,{color:"#8b5cf6"}).addTo(m);
+    if(id!=="mapDraw")m.fitBounds(polys[id].getBounds(),{padding:[20,20]});
+  }
+}
+
+function undoPt(){if(rm.poly.length){rm.poly.pop();drawPoly("mapDraw");bc();}}
+function clearPts(){rm.poly=[];drawPoly("mapDraw");bc();}
+
 function init(h){
   const n=$("iN").value.trim(),c=h?Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""):$("iC").value.trim().toUpperCase();
   if(!n||!c)return alert("Enter Name and Code!");if(typeof Peer==="undefined")return alert("Loading—tap again in 1 sec!");
   me={n,c,h,r:"none",g:0};if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(()=>{});$("tC").textContent=c;sh("sL");
-  if(h){$("bS").classList.remove("h");$("tW").classList.add("h");$("eH").classList.remove("h");$("eS").classList.remove("h");rm={m:"lobby",rnd:1,p:{[n]:{n,r:"none",h:1}},pins:{}};dL();pr=new Peer(PFX+c);pr.on("open",()=>$("nS").textContent="Room "+c+" live");pr.on("error",e=>$("nS").textContent="Error: "+e.type);pr.on("connection",cn=>{cs[cn.peer]=cn;cn.on("open",()=>cn.send({t:"st",rm}));cn.on("data",m=>onH(m));cn.on("close",()=>delete cs[cn.peer]);});}
-  else{rm={m:"lobby",rnd:1,p:{[n]:{n,r:"none",h:0}},pins:{}};dL();pr=new Peer();pr.on("open",()=>{hc=pr.connect(PFX+c,{reliable:true});hc.on("open",()=>{$("nS").textContent="Connected ("+c+")";hc.send({t:"j",n,r:"none"});});hc.on("data",m=>{if(m.t==="st")ap(m.rm);});hc.on("close",()=>$("nS").textContent="Disconnected");});pr.on("error",()=>$("nS").textContent="Room not found!");}
+  if(h){
+    $("bS").classList.remove("h");$("tW").classList.add("h");$("eH").classList.remove("h");$("eS").classList.remove("h");$("hostZone").classList.remove("h");
+    rm={m:"lobby",rnd:1,p:{[n]:{n,r:"none",h:1,out:0}},pins:{},poly:[]};dL();setTimeout(()=>mkMap("mapDraw",1),300);
+    pr=new Peer(PFX+c);pr.on("open",()=>$("nS").textContent="Room "+c+" live");pr.on("error",e=>$("nS").textContent="Error: "+e.type);
+    pr.on("connection",cn=>{cs[cn.peer]=cn;cn.on("open",()=>cn.send({t:"st",rm}));cn.on("data",m=>onH(m));cn.on("close",()=>delete cs[cn.peer]);});
+  }else{
+    rm={m:"lobby",rnd:1,p:{[n]:{n,r:"none",h:0,out:0}},pins:{},poly:[]};dL();
+    pr=new Peer();pr.on("open",()=>{hc=pr.connect(PFX+c,{reliable:true});hc.on("open",()=>{$("nS").textContent="Connected ("+c+")";hc.send({t:"j",n,r:"none"});});hc.on("data",m=>{if(m.t==="st")ap(m.rm);});hc.on("close",()=>$("nS").textContent="Disconnected");});
+    pr.on("error",()=>$("nS").textContent="Room not found!");
+  }
 }
+
 const bc=()=>Object.values(cs).forEach(c=>{if(c.open)c.send({t:"st",rm});});
-function onH(m){if(m.t==="j")rm.p[m.n]={n:m.n,r:m.r,h:0};else if(m.t==="r"){if(rm.p[m.n])rm.p[m.n].r=m.r;if(m.r==="seeker")delete rm.pins[m.n];}else if(m.t==="p"&&m.rnd===rm.rnd)rm.pins[m.n]={s:m.n,la:m.la,ln:m.ln,tm:m.tm,ts:Date.now()};ap(rm);bc();}
-function ap(nr){const pm=rm.m,pr2=rm.rnd,op=JSON.stringify(rm.pins||{});rm=nr;if(rm.p[me.n])me.r=rm.p[me.n].r;if(rm.m==="play"&&pm!=="play")goP();else if(rm.m==="lobby"&&(pm!=="lobby"||rm.rnd!==pr2))goL();else if(rm.m==="lobby")dL();else if(me.r==="seeker"){if(JSON.stringify(rm.pins||{})!==op&&Object.keys(rm.pins||{}).length){const l=Object.values(rm.pins).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];ntf("New Hider Pin!",`${l.s} at ${l.tm}`);}dP();}}
+
+function onH(m){
+  if(m.t==="j")rm.p[m.n]={n:m.n,r:m.r,h:0,out:0};
+  else if(m.t==="r"){if(rm.p[m.n]){rm.p[m.n].r=m.r;rm.p[m.n].out=m.out||0;}if(m.r==="seeker")delete rm.pins[m.n];}
+  else if(m.t==="p"&&m.rnd===rm.rnd)rm.pins[m.n]={s:m.n,la:m.la,ln:m.ln,tm:m.tm,ts:Date.now()};
+  ap(rm);bc();
+}
+
+function ap(nr){
+  const pm=rm.m,pr2=rm.rnd,op=JSON.stringify(rm.pins||{}),opP=JSON.stringify(rm.p||{});
+  rm=nr;if(rm.p[me.n])me.r=rm.p[me.n].r;
+  if(rm.m==="play"&&pm!=="play")goP();
+  else if(rm.m==="lobby"&&(pm!=="lobby"||rm.rnd!==pr2))goL();
+  else if(rm.m==="lobby")dL();
+  else if(me.r==="seeker"){
+    if(JSON.stringify(rm.pins||{})!==op&&Object.keys(rm.pins||{}).length){const l=Object.values(rm.pins).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];ntf("New Hider Pin!",`${l.s} at ${l.tm}`);}
+    if(JSON.stringify(rm.p||{})!==opP){const outP=Object.values(rm.p).find(x=>x.out&&!JSON.parse(opP)[x.n]?.out);if(outP)ntf("Out of Bounds!",`${outP.n} was auto-eliminated!`);}
+    dP();
+  }
+}
+
 const toH=m=>me.h?onH(m):(hc&&hc.open&&hc.send(m));
-function role(r){me.r=r;rm.p[me.n]={n:me.n,r,h:me.h};dL();toH({t:"r",n:me.n,r});}
-function hGo(){if(me.r==="none")return alert("Pick Hider or Seeker!");rm.m="play";rm.pins={};bc();goP();}
+function role(r){me.r=r;rm.p[me.n]={n:me.n,r,h:me.h,out:0};dL();toH({t:"r",n:me.n,r,out:0});}
+function hGo(){if(me.r==="none")return alert("Pick Hider or Seeker!");if(rm.poly.length>0&&rm.poly.length<3)return alert("Tap at least 3 boundary corners or clear boundary!");rm.m="play";rm.pins={};Object.values(rm.p).forEach(x=>x.out=0);bc();goP();}
 function hRs(){rm.m="lobby";rm.rnd=(rm.rnd||1)+1;rm.pins={};bc();goL();}
-function cgt(){if(!confirm("Switch to Seeker?"))return;clearInterval(td);me.r="seeker";toH({t:"r",n:me.n,r:"seeker"});$("tK").textContent=`${me.n} • Round ${rm.rnd}`;sh("sK");iM();dP();}
-function goP(){clearInterval(td);if(me.r==="hider"){$("tH").textContent=`${me.n} • Round ${rm.rnd}`;sh("sP");ping(1);td=setInterval(()=>{if(--lf<=0){ping(1);lf=SEC;}$("tT").textContent=`${String(Math.floor(lf/60)).padStart(2,"0")}:${String(lf%60).padStart(2,"0")}`;},1000);}else{$("tK").textContent=`${me.n} • Round ${rm.rnd}`;sh("sK");iM();dP();}}
-function goL(){clearInterval(td);$("tR").textContent=`Round ${rm.rnd} Lobby`;sh("sL");dL();}
-function ping(rs){$("tS").textContent="Getting GPS...";navigator.geolocation.getCurrentPosition(p=>{const la=p.coords.latitude.toFixed(6),ln=p.coords.longitude.toFixed(6),tm=new Date().toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"});me.g={la,ln,tm};toH({t:"p",n:me.n,la,ln,tm,rnd:rm.rnd});$("tS").textContent=`Last pin: ${tm}`;ntf("Pin Sent",`Shared at ${tm}`);if(rs)lf=SEC;},()=>$("tS").textContent="Enable Location in Settings!",{enableHighAccuracy:true,timeout:10000});}
+
+function cgt(why){
+  if(why==="tagged"&&!confirm("Switch to Seeker?"))return;
+  clearInterval(td);if(wid)navigator.geolocation.clearWatch(wid);
+  me.r="seeker";const isOut=why==="oob"?1:0;
+  toH({t:"r",n:me.n,r:"seeker",out:isOut});
+  $("tK").textContent=`${me.n} • Round ${rm.rnd}`;sh("sK");mkMap("mapSeek",0);drawPoly("mapSeek");dP();
+}
+
+function goP(){
+  clearInterval(td);if(wid)navigator.geolocation.clearWatch(wid);
+  if(me.r==="hider"){
+    $("tH").textContent=`${me.n} • Round ${rm.rnd}`;sh("sP");mkMap("mapHider",0);drawPoly("mapHider");ping(1);
+    td=setInterval(()=>{if(--lf<=0){ping(1);lf=SEC;}$("tT").textContent=`${String(Math.floor(lf/60)).padStart(2,"0")}:${String(lf%60).padStart(2,"0")}`;},1000);
+    if(rm.poly&&rm.poly.length>=3){
+      $("bSt").textContent="Boundary active • Stay inside purple zone";
+      wid=navigator.geolocation.watchPosition(p=>{
+        const pt=[p.coords.latitude,p.coords.longitude];
+        if(mk.me)mk.me.setLatLng(pt);else if(maps.mapHider)mk.me=L.circleMarker(pt,{radius:7,color:"#38bdf8"}).addTo(maps.mapHider);
+        if(!inPoly(pt,rm.poly)){ntf("ELIMINATED!","You stepped outside the boundary!");alert("OUT OF BOUNDS! You have been auto-eliminated and switched to Seeker.");cgt("oob");}
+      },()=>{},{enableHighAccuracy:true});
+    }else{$("bSt").textContent="No boundary set for this round";}
+  }else{
+    $("tK").textContent=`${me.n} • Round ${rm.rnd}`;sh("sK");mkMap("mapSeek",0);drawPoly("mapSeek");dP();
+  }
+}
+
+function goL(){clearInterval(td);if(wid)navigator.geolocation.clearWatch(wid);$("tR").textContent=`Round ${rm.rnd} Lobby`;sh("sL");if(me.h)setTimeout(()=>mkMap("mapDraw",1),200);dL();}
+
+function ping(rs){
+  $("tS").textContent="Getting GPS...";
+  navigator.geolocation.getCurrentPosition(p=>{
+    const la=p.coords.latitude.toFixed(6),ln=p.coords.longitude.toFixed(6),tm=new Date().toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"});
+    me.g={la,ln,tm};toH({t:"p",n:me.n,la,ln,tm,rnd:rm.rnd});$("tS").textContent=`Last pin: ${tm}`;ntf("Pin Sent",`Shared at ${tm}`);if(rs)lf=SEC;
+  },()=>$("tS").textContent="Enable Location in Settings!",{enableHighAccuracy:true,timeout:10000});
+}
+
 function sms(){if(!me.g)return alert("Tap Ping Location Now first!");location.href=`sms:&body=${encodeURIComponent(`Hide & Seek (${me.n} at ${me.g.tm}): ${MAPS}${me.g.la},${me.g.ln}&q=${me.n}`)}`;}
-function iM(){if(typeof L==="undefined")return;if(!mp){mp=L.map("map").setView([33.95,-84.42],14);L.tileLayer(TILE,{attribution:"OSM"}).addTo(mp);}setTimeout(()=>mp.invalidateSize(),200);Object.values(mk).forEach(m=>mp.removeLayer(m));mk={};}
-function dL(){$("lL").innerHTML=Object.values(rm.p||{}).map(p=>`<div class="it"><span><b>${p.n}</b>${p.h?" (Host)":""}</span><span class="tg ${p.r==="hider"?"blu":p.r==="seeker"?"red":"drk"}">${p.r==="none"?"Picking...":p.r}</span></div>`).join("");}
-function dP(){const l=Object.values(rm.pins||{});if(!l.length){$("lP").innerHTML="Waiting for first ping...";return;}$("lP").innerHTML=l.map(p=>`<div class="it"><div><b>${p.s}</b><br><span style="font-size:.78rem;color:#94a3b8">Ping: ${p.tm}</span></div><a href="${MAPS}${p.la},${p.ln}&q=${encodeURIComponent(p.s)}" target="_blank">Apple Maps</a></div>`).join("");if(mp&&typeof L!=="undefined"){const pts=new Array();l.forEach(p=>{const ps=[parseFloat(p.la),parseFloat(p.ln)];pts.push(ps);if(mk[p.s])mk[p.s].setLatLng(ps).setPopupContent(`<b>${p.s}</b><br>${p.tm}`);else mk[p.s]=L.marker(ps).addTo(mp).bindPopup(`<b>${p.s}</b><br>${p.tm}`).openPopup();});if(pts.length)mp.fitBounds(pts,{padding:new Array(25,25),maxZoom:17});}}
+
+function dL(){$("lL").innerHTML=Object.values(rm.p||{}).map(p=>`<div class="it"><span><b>${p.n}</b>${p.h?" (Host)":""}${p.out?" [Eliminated]":""}</span><span class="tg ${p.r==="hider"?"blu":p.r==="seeker"?"red":"drk"}">${p.r==="none"?"Picking...":p.r}</span></div>`).join("");}
+
+function dP(){
+  const l=Object.values(rm.pins||{});
+  if(!l.length){$("lP").innerHTML="<p>Waiting for first ping...</p>";return;}
+  $("lP").innerHTML=l.map(p=>`<div class="it"><div><b>${p.s}</b><br><span style="font-size:.78rem;color:#94a3b8">Ping: ${p.tm}</span></div><a href="${MAPS}${p.la},${p.ln}&q=${encodeURIComponent(p.s)}" target="_blank">Apple Maps</a></div>`).join("");
+  if(maps.mapSeek&&typeof L!=="undefined"){
+    const pts=new Array();
+    l.forEach(p=>{const ps=[parseFloat(p.la),parseFloat(p.ln)];pts.push(ps);if(mk[p.s])mk[p.s].setLatLng(ps).setPopupContent(`<b>${p.s}</b><br>${p.tm}`);else mk[p.s]=L.marker(ps).addTo(maps.mapSeek).bindPopup(`<b>${p.s}</b><br>${p.tm}`).openPopup();});
+    if(pts.length&&(!rm.poly||!rm.poly.length))maps.mapSeek.fitBounds(pts,{padding:new Array(25,25),maxZoom:17});
+  }
+}
 </script>
 </body>
 </html>
