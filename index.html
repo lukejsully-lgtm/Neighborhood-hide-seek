@@ -4,201 +4,105 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Hide & Seek GPS</title>
 <style>
-*{box-sizing:border-box}
-body{font-family:system-ui,-apple-system,sans-serif;background:#0b1020;color:#fff;margin:0;padding:16px;display:flex;justify-content:center}
-.card{background:#151b30;border-radius:16px;padding:18px;width:100%;max-width:400px}
-h1{margin:0 0 8px;font-size:1.4rem;text-align:center}
-p{margin:0 0 12px;font-size:.88rem;opacity:.8;text-align:center}
-input{width:100%;padding:12px;border-radius:10px;border:1px solid #2b3556;background:#0b1020;color:#fff;font-size:1rem;margin-bottom:10px}
-.row{display:flex;gap:8px;margin-bottom:10px}
-button{flex:1;padding:13px;border-radius:99px;border:0;font-weight:700;font-size:.95rem;color:#fff;cursor:pointer}
-.w{width:100%;margin-top:8px}.pur{background:#8b5cf6}.blu{background:#3b82f6}.red{background:#ff4b5c}.grn{background:#10b981}.ind{background:#6366f1}.amb{background:#f59e0b;color:#000}.drk{background:#2b3556;font-size:.82rem;padding:10px}
-.box{background:#0b1020;border:1px solid #2b3556;border-radius:12px;padding:14px;text-align:center;margin:12px 0}
-.code{font-size:1.8rem;font-weight:900;letter-spacing:2px;color:#a78bfa;user-select:all}
-.tmr{font-size:2.4rem;font-weight:800;color:#38bdf8}
-.item{background:#0b1020;border:1px solid #2b3556;border-radius:10px;padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
-.item a{background:#ff4b5c;color:#fff;text-decoration:none;padding:7px 12px;border-radius:99px;font-size:.8rem;font-weight:700}
-.tag{padding:3px 8px;border-radius:99px;font-size:.72rem;font-weight:700;text-transform:uppercase}
-.hid{display:none}
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#090d16;color:#fff;margin:0;padding:16px;display:flex;justify-content:center}
+.card{background:#111827;border:1px solid #1f2937;border-radius:18px;padding:18px;width:100%;max-width:400px}
+h1{margin:0 0 6px;font-size:1.4rem;text-align:center}p{margin:0 0 12px;font-size:.86rem;color:#94a3b8;text-align:center}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff;font-size:1rem;margin-bottom:10px}
+.row{display:flex;gap:8px;margin-bottom:10px}button{flex:1;padding:13px;border-radius:12px;border:0;font-weight:700;font-size:.95rem;color:#fff;cursor:pointer}
+.w{width:100%;margin-top:8px}.pur{background:#7c3aed}.blu{background:#2563eb}.red{background:#e11d48}.grn{background:#059669}.ind{background:#4f46e5}.amb{background:#f59e0b;color:#000}.drk{background:#1e293b;font-size:.82rem;padding:10px}
+.box{background:#090d16;border:1px solid #1e293b;border-radius:12px;padding:14px;text-align:center;margin:12px 0}
+.code{font-size:2.1rem;font-weight:900;letter-spacing:5px;color:#a78bfa}.tmr{font-size:2.5rem;font-weight:800;color:#38bdf8}
+.item{background:#090d16;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+.item a{background:#e11d48;color:#fff;text-decoration:none;padding:7px 12px;border-radius:8px;font-size:.8rem;font-weight:700}
+.tag{padding:3px 8px;border-radius:99px;font-size:.7rem;font-weight:800;text-transform:uppercase}.hid{display:none}
 </style>
 </head>
 <body>
 <div id="sHome" class="card">
-<h1>Hide &amp; Seek GPS</h1>
-<p>Host a room, pick teams, and auto-ping Hiders every 5 min.</p>
-<input id="inName" placeholder="Your Name" maxlength="18">
-<button class="pur w" onclick="initRoom(true)">Host New Game</button>
+<h1>Hide &amp; Seek GPS</h1><p>Host a room, pick teams, and auto-ping Hiders every 5 min.</p>
+<input id="inName" placeholder="Your Name" maxlength="18"><button class="pur w" onclick="init(true)">Host New Game</button>
 <p style="margin:10px 0 8px">— OR JOIN EXISTING ROOM —</p>
-<input id="inCode" placeholder="Enter Game Code (Case-Sensitive)" maxlength="16" style="text-align:center;letter-spacing:1px">
-<button class="blu w" onclick="initRoom(false)">Join Game</button>
+<input id="inCode" placeholder="4-Letter Code" maxlength="6" style="text-transform:uppercase;text-align:center;letter-spacing:3px;font-weight:700">
+<button class="blu w" onclick="init(false)">Join Game</button>
 </div>
-
 <div id="sLobby" class="card hid">
-<div class="box" style="border:2px dashed #8b5cf6">
-<div style="font-size:.72rem;opacity:.75">GAME CODE (MATCH UPPER/LOWERCASE)</div>
-<div id="txtCode" class="code">----</div>
-<div id="txtRound" style="font-size:.8rem;color:#38bdf8">Round 1 Lobby</div>
-</div>
-<p style="margin-bottom:8px">Pick your role:</p>
-<div class="row">
-<button class="blu" onclick="setRole('hider')">Hider</button>
-<button class="red" onclick="setRole('seeker')">Seeker</button>
-</div>
-<div id="listLobby"></div>
-<button id="btnStart" class="grn w hid" onclick="hostStart()">Start Round</button>
+<div class="box" style="border:2px dashed #7c3aed" onclick="copyCode()">
+<div style="font-size:.7rem;color:#94a3b8">GAME CODE (TAP TO COPY)</div><div id="txtCode" class="code">----</div>
+<div id="txtRound" style="font-size:.8rem;color:#38bdf8">Round 1 Lobby</div></div>
+<div class="row"><button class="blu" onclick="setRole('hider')">Hider</button><button class="red" onclick="setRole('seeker')">Seeker</button></div>
+<div id="listLobby"></div><button id="btnStart" class="grn w hid" onclick="hostStart()">Start Round</button>
 <p id="txtWait" style="margin-top:10px">Waiting for Host to start...</p>
+<p id="netSt" style="font-size:.75rem;margin-top:8px">Connecting...</p>
 <button class="drk w" onclick="location.reload()">Leave Room</button>
 </div>
-
 <div id="sHider" class="card hid">
 <div style="text-align:center"><span class="tag blu">Hider</span><h1 id="tHider"></h1></div>
-<div class="box">
-<div style="font-size:.8rem;opacity:.8">Next Automatic Pin In</div>
-<div id="txtTmr" class="tmr">05:00</div>
-<div id="txtSt" style="font-size:.82rem;opacity:.85;margin-top:6px">Locking GPS...</div>
-</div>
-<button class="grn w" onclick="pingNow(true)">Ping Location Now</button>
-<button class="ind w" onclick="sendSms()">Backup: Text Apple Maps Pin</button>
-<p style="margin-top:8px;font-size:.75rem">Keep Safari open &amp; unlocked during the round.</p>
+<div class="box"><div style="font-size:.8rem;color:#94a3b8">Next Automatic Pin In</div><div id="txtTmr" class="tmr">05:00</div><div id="txtSt" style="font-size:.82rem;margin-top:6px">Locking GPS...</div></div>
+<button class="grn w" onclick="ping(true)">Ping Location Now</button>
+<button class="red w" onclick="caught()">I Got Caught! (Switch to Seeker)</button>
+<button class="ind w" onclick="sms()">Backup: Text Apple Maps Pin</button>
+<p style="margin-top:8px;font-size:.74rem">Keep Safari open &amp; unlocked during the round.</p>
 <button id="endH" class="amb w hid" onclick="hostReset()">End Round &amp; Return to Lobby</button>
 </div>
-
 <div id="sSeeker" class="card hid">
 <div style="text-align:center"><span class="tag red">Seeker</span><h1 id="tSeeker"></h1><p>Hiders' 5-min GPS pins</p></div>
 <div id="listPins"><p>Waiting for first ping...</p></div>
 <button id="endS" class="amb w hid" onclick="hostReset()">End Round &amp; Return to Lobby</button>
 </div>
-
 <script>
-const KV="https://keyvalue.immanuel."+"co/api/KeyVal/";
-const MAPS="https://maps.apple."+"com/?ll=";
-const SEC=300;
-let me={name:"",code:"",host:false,role:"none",c:null},room={mode:"lobby",rnd:1,players:{},pins:{}},left=SEC,tid=null,statusMsg="Connecting...";
-const $=id=>document.getElementById(id);
-const show=id=>["sHome","sLobby","sHider","sSeeker"].forEach(s=>$(s).classList.toggle("hid",s!==id));
-
-async function getRoom(){
-  try{
-    const r=await fetch(`${KV}GetValue/${me.code}/state?_=${Date.now()}`,{cache:"no-store"});
-    if(!r.ok){statusMsg="Server status: "+r.status;return null;}
-    const raw=JSON.parse(await r.text());
-    if(!raw){statusMsg="Waiting for room data...";return null;}
-    statusMsg="Live synced • Room "+me.code;
-    return JSON.parse(atob(raw));
-  }catch(e){statusMsg="Sync error: "+e.message;return null;}
-}
-
-async function saveRoom(data){
-  try{
-    const b64=btoa(JSON.stringify(data));
-    const r=await fetch(`${KV}UpdateValue/${me.code}/state/${b64}`,{method:"POST"});
-    statusMsg=r.ok?"Live synced • Room "+me.code:"Save error: "+r.status;
-  }catch(e){statusMsg="Save blocked: "+e.message;}
-}
-
-async function initRoom(host){
-  const name=$("inName").value.trim();
-  let code=$("inCode").value.trim();
-  if(!name)return alert("Enter your Name!");
-  if(!host&&!code)return alert("Enter the Game Code!");
-
-  if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(()=>{});
-  show("sLobby");
-  $("txtCode").textContent=host?"...":code;
-  drawLobby();
-
-  if(host){
-    try{
-      const kr=await fetch(`${KV}GetAppKey`);
-      code=JSON.parse(await kr.text());
-    }catch(e){statusMsg="Key error: "+e.message;return drawLobby();}
-    me={name,code,host:true,role:"none",c:null};
-    $("txtCode").textContent=code;
+const PFX="lukehs27_",MAPS="https://maps.apple."+"com/?ll=",SEC=300;
+let me={n:"",c:"",h:false,r:"none",g:null},rm={m:"lobby",rnd:1,p:{},pins:{}},peer=null,hc=null,cs={},left=SEC,tid=null;
+const $=id=>document.getElementById(id),show=id=>["sHome","sLobby","sHider","sSeeker"].forEach(s=>$(s).classList.toggle("hid",s!==id));
+const s=document.createElement("script");s.src="https://unpkg."+"com/peerjs@1.5.4/dist/peerjs.min.js";document.head.appendChild(s);
+function copyCode(){if(navigator.clipboard)navigator.clipboard.writeText(me.c);$("txtRound").textContent="Copied!";setTimeout(()=>$("txtRound").textContent="Round "+rm.rnd+" Lobby",1200);}
+function init(h){
+  const n=$("inName").value.trim(),c=h?Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""):$("inCode").value.trim().toUpperCase();
+  if(!n||!c)return alert("Enter Name and Code!");if(typeof Peer==="undefined")return alert("Loading—tap again in 1 sec!");
+  me={n,c,h,r:"none",g:null};if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(()=>{});
+  $("txtCode").textContent=c;show("sLobby");
+  if(h){
     $("btnStart").classList.remove("hid");$("txtWait").classList.add("hid");$("endH").classList.remove("hid");$("endS").classList.remove("hid");
-    room={mode:"lobby",rnd:1,players:{[name]:{n:name,r:"none",h:true}},pins:{}};
-    drawLobby();
-    await saveRoom(room);
+    rm={m:"lobby",rnd:1,p:{[n]:{n,r:"none",h:true}},pins:{}};drawLobby();
+    peer=new Peer(PFX+c);peer.on("open",()=>$("netSt").textContent="Room "+c+" live • Ready");peer.on("error",e=>$("netSt").textContent="Error: "+e.type);
+    peer.on("connection",conn=>{cs[conn.peer]=conn;conn.on("open",()=>conn.send({t:"st",rm}));conn.on("data",m=>onH(m));conn.on("close",()=>delete cs[conn.peer]);});
   }else{
-    me={name,code,host:false,role:"none",c:null};
-    $("txtCode").textContent=code;
-    const cur=await getRoom();
-    if(cur){room=cur;}
-    room.players[name]={n:name,r:"none",h:false};
-    drawLobby();
-    await saveRoom(room);
+    rm={m:"lobby",rnd:1,p:{[n]:{n,r:"none",h:false}},pins:{}};drawLobby();
+    peer=new Peer();peer.on("open",()=>{
+      hc=peer.connect(PFX+c,{reliable:true});
+      hc.on("open",()=>{$("netSt").textContent="Connected to Host ("+c+")";hc.send({t:"join",n,r:"none"});});
+      hc.on("data",m=>{if(m.t==="st")apply(m.rm);});hc.on("close",()=>$("netSt").textContent="Disconnected");
+    });peer.on("error",()=>$("netSt").textContent="Room "+c+" not found!");
   }
-  setInterval(syncLoop,2500);
 }
-
-async function setRole(r){
-  me.role=r;
-  const cur=await getRoom()||room;
-  cur.players[me.name]={n:me.name,r,h:me.host};
-  room=cur;drawLobby();
-  await saveRoom(room);
+const bcast=()=>Object.values(cs).forEach(c=>{if(c.open)c.send({t:"st",rm});});
+function onH(m){
+  if(m.t==="join")rm.p[m.n]={n:m.n,r:m.r,h:false};
+  else if(m.t==="role"){if(rm.p[m.n])rm.p[m.n].r=m.r;if(m.r==="seeker")delete rm.pins[m.n];}
+  else if(m.t==="pin"&&m.rnd===rm.rnd)rm.pins[m.n]={s:m.n,lat:m.lat,lng:m.lng,tm:m.tm};
+  apply(rm);bcast();
 }
-
-async function hostStart(){
-  if(me.role==="none")return alert("Pick Hider or Seeker!");
-  const cur=await getRoom()||room;
-  cur.mode="play";cur.pins={};
-  room=cur;
-  await saveRoom(room);
-  goPlay();
+function apply(nr){
+  const pm=rm.m,pr=rm.rnd;rm=nr;if(rm.p[me.n])me.r=rm.p[me.n].r;
+  if(rm.m==="play"&&pm!=="play")goPlay();else if(rm.m==="lobby"&&(pm!=="lobby"||rm.rnd!==pr))goLobby();else if(rm.m==="lobby")drawLobby();else if(me.r==="seeker")drawPins();
 }
-
-async function hostReset(){
-  const cur=await getRoom()||room;
-  cur.mode="lobby";cur.rnd=(cur.rnd||1)+1;cur.pins={};
-  room=cur;
-  await saveRoom(room);
-  goLobby();
-}
-
+const toH=m=>me.h?onH(m):(hc&&hc.open&&hc.send(m));
+function setRole(r){me.r=r;rm.p[me.n]={n:me.n,r,h:me.h};drawLobby();toH({t:"role",n:me.n,r});}
+function hostStart(){if(me.r==="none")return alert("Pick Hider or Seeker!");rm.m="play";rm.pins={};bcast();goPlay();}
+function hostReset(){rm.m="lobby";rm.rnd=(rm.rnd||1)+1;rm.pins={};bcast();goLobby();}
+function caught(){if(!confirm("Switch to Seeker?"))return;clearInterval(tid);me.r="seeker";toH({t:"role",n:me.n,r:"seeker"});$("tSeeker").textContent=`${me.n} • Round ${rm.rnd}`;drawPins();show("sSeeker");}
 function goPlay(){
   clearInterval(tid);
-  if(me.role==="hider"){
-    $("tHider").textContent=`${me.name} • Round ${room.rnd}`;show("sHider");pingNow(true);
-    tid=setInterval(()=>{if(--left<=0){pingNow(true);left=SEC;}$("txtTmr").textContent=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;},1000);
-  }else{$("tSeeker").textContent=`${me.name} • Round ${room.rnd}`;drawPins();show("sSeeker");}
+  if(me.r==="hider"){$("tHider").textContent=`${me.n} • Round ${rm.rnd}`;show("sHider");ping(true);tid=setInterval(()=>{if(--left<=0){ping(true);left=SEC;}$("txtTmr").textContent=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;},1000);}
+  else{$("tSeeker").textContent=`${me.n} • Round ${rm.rnd}`;drawPins();show("sSeeker");}
 }
-function goLobby(){clearInterval(tid);$("txtRound").textContent=`Round ${room.rnd} Lobby`;show("sLobby");drawLobby();}
-
-function pingNow(rst){
+function goLobby(){clearInterval(tid);$("txtRound").textContent=`Round ${rm.rnd} Lobby`;show("sLobby");drawLobby();}
+function ping(rst){
   $("txtSt").textContent="Getting GPS...";
-  navigator.geolocation.getCurrentPosition(async p=>{
-    const lat=p.coords.latitude.toFixed(6),lng=p.coords.longitude.toFixed(6),tm=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-    me.c={lat,lng,tm};
-    const cur=await getRoom()||room;
-    if(!cur.pins)cur.pins={};
-    cur.pins[me.name]={s:me.name,lat,lng,tm};
-    room=cur;
-    await saveRoom(room);
-    $("txtSt").textContent=`Last pin sent at ${tm}`;if(rst)left=SEC;
-  },()=>$("txtSt").textContent="Enable Safari Location in Settings!",{enableHighAccuracy:true,timeout:10000});
+  navigator.geolocation.getCurrentPosition(p=>{const lat=p.coords.latitude.toFixed(6),lng=p.coords.longitude.toFixed(6),tm=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});me.g={lat,lng,tm};toH({t:"pin",n:me.n,lat,lng,tm,rnd:rm.rnd});$("txtSt").textContent=`Last pin sent at ${tm}`;if(rst)left=SEC;},()=>$("txtSt").textContent="Enable Safari Location in Settings!",{enableHighAccuracy:true,timeout:10000});
 }
-function sendSms(){if(!me.c)return alert("Tap Ping Location Now first!");location.href=`sms:&body=${encodeURIComponent(`Hide & Seek (${me.name} at ${me.c.tm}): ${MAPS}${me.c.lat},${me.c.lng}&q=${me.name}`)}`;}
-
-async function syncLoop(){
-  const cur=await getRoom();
-  if(!cur)return drawLobby();
-  const wasMode=room.mode,wasRnd=room.rnd;
-  room=cur;
-  if(room.mode==="play"&&wasMode!=="play")goPlay();
-  else if(room.mode==="lobby"&&(wasMode!=="lobby"||room.rnd!==wasRnd))goLobby();
-  else if(room.mode==="lobby")drawLobby();
-  else if(me.role==="seeker")drawPins();
-}
-
-function drawLobby(){
-  const list=Object.values(room.players||{});
-  $("listLobby").innerHTML=list.map(p=>`<div class="item"><span><b>${p.n}</b>${p.h?" (Host)":""}</span><span class="tag ${p.r==="hider"?"blu":p.r==="seeker"?"red":"drk"}">${p.r==="none"?"Picking...":p.r}</span></div>`).join("")+`<p style="margin-top:8px;font-size:.75rem;opacity:.7">${statusMsg}</p>`;
-}
-function drawPins(){
-  const list=Object.values(room.pins||{});
-  if(!list.length){$("listPins").innerHTML="<p>Waiting for first ping...</p>";return;}
-  $("listPins").innerHTML=list.map(p=>`<div class="item"><div><b>${p.s}</b><br><span style="font-size:.78rem;opacity:.75">Ping: ${p.tm}</span></div><a href="${MAPS}${p.lat},${p.lng}&q=${encodeURIComponent(p.s)}" target="_blank">Apple Maps</a></div>`).join("");
-}
+function sms(){if(!me.g)return alert("Tap Ping Location Now first!");location.href=`sms:&body=${encodeURIComponent(`Hide & Seek (${me.n} at ${me.g.tm}): ${MAPS}${me.g.lat},${me.g.lng}&q=${me.n}`)}`;}
+function drawLobby(){$("listLobby").innerHTML=Object.values(rm.p||{}).map(p=>`<div class="item"><span><b>${p.n}</b>${p.h?" (Host)":""}</span><span class="tag ${p.r==="hider"?"blu":p.r==="seeker"?"red":"drk"}">${p.r==="none"?"Picking...":p.r}</span></div>`).join("");}
+function drawPins(){const l=Object.values(rm.pins||{});$("listPins").innerHTML=l.length?l.map(p=>`<div class="item"><div><b>${p.s}</b><br><span style="font-size:.78rem;color:#94a3b8">Ping: ${p.tm}</span></div><a href="${MAPS}${p.lat},${p.lng}&q=${encodeURIComponent(p.s)}" target="_blank">Apple Maps</a></div>`).join(""):"<p>Waiting for first ping...</p>";}
 </script>
 </body>
 </html>
