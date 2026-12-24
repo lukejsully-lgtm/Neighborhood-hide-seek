@@ -1,56 +1,97 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Hide & Seek GPS</title>
 <style>
-.c{background:#111827;border:1px solid #1f2937;border-radius:18px;padding:18px;width:100%;max-width:410px}
-h1{margin:0 0 6px;font-size:1.4rem;text-align:center}p{margin:0 0 10px;font-size:.86rem;color:#94a3b8;text-align:center}
-input{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff;font-size:1rem;margin-bottom:10px}
-.r{display:flex;gap:8px;margin-bottom:8px}button{flex:1;padding:12px;border-radius:12px;border:0;font-weight:700;font-size:.92rem;color:#fff;cursor:pointer}
-.w{width:100%;margin-top:8px}.pur{background:#7c3aed}.blu{background:#2563eb}.red{background:#e11d48}.grn{background:#059669}.ind{background:#4f46e5}.amb{background:#f59e0b;color:#000}.drk{background:#1e293b;font-size:.82rem;padding:10px}
-.bx{background:#090d16;border:1px solid #1e293b;border-radius:12px;padding:14px;text-align:center;margin:10px 0}
-.cd{font-size:2.1rem;font-weight:900;letter-spacing:5px;color:#a78bfa}.tm{font-size:2.5rem;font-weight:800;color:#38bdf8}
-.it{background:#090d16;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
-.it a{background:#e11d48;color:#fff;text-decoration:none;padding:7px 12px;border-radius:8px;font-size:.8rem;font-weight:700}
-.tg{padding:3px 8px;border-radius:99px;font-size:.7rem;font-weight:800;text-transform:uppercase}
-.mapBox{height:220px;width:100%;border-radius:12px;margin:8px 0;border:1px solid #1e293b;background:#090d16}.h{display:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(circle at top,#162038,#080b14);color:#f8fafc;margin:0;padding:18px;display:flex;justify-content:center;min-height:100vh}
+.c{background:#111729;border:1px solid #1e293b;border-radius:24px;padding:22px;width:100%;max-width:410px;align-self:flex-start;box-shadow:0 24px 48px rgba(0,0,0,.6)}
+h1{margin:0 0 6px;font-size:1.5rem;font-weight:800;text-align:center;letter-spacing:-.4px}
+p{margin:0 0 12px;font-size:.88rem;color:#94a3b8;text-align:center;line-height:1.4}
+input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #334155;background:#080b14;color:#fff;font-size:1rem;margin-bottom:10px;outline:none}
+input:focus{border-color:#8b5cf6}
+.r{display:flex;gap:10px;margin-bottom:10px}
+button{flex:1;padding:14px;border-radius:14px;border:0;font-weight:800;font-size:.95rem;color:#fff;cursor:pointer;transition:transform .1s}
+button:active{transform:scale(.97)}
+.w{width:100%;margin-top:10px}
+.pur{background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 6px 18px rgba(139,92,246,.3)}
+.blu{background:linear-gradient(135deg,#3b82f6,#1d4ed8);box-shadow:0 6px 18px rgba(59,130,246,.25)}
+.red{background:linear-gradient(135deg,#f43f5e,#e11d48);box-shadow:0 6px 18px rgba(244,63,94,.25)}
+.grn{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 6px 18px rgba(16,185,129,.25)}
+.ind{background:#4f46e5;font-size:.86rem;padding:11px}
+.amb{background:linear-gradient(135deg,#f59e0b,#d97706);color:#080b14}
+.drk{background:#1e293b;color:#cbd5e1;font-size:.84rem;padding:11px;border:1px solid #334155}
+.bx{background:#080b14;border:1px solid #1e293b;border-radius:16px;padding:16px;text-align:center;margin:12px 0}
+.cdBox{border:2px dashed #8b5cf6;cursor:pointer}
+.cd{font-size:2.3rem;font-weight:900;letter-spacing:6px;color:#a78bfa;margin:2px 0}
+.tm{font-size:2.7rem;font-weight:800;color:#38bdf8;font-variant-numeric:tabular-nums}
+.it{background:#080b14;border:1px solid #1e293b;border-radius:12px;padding:12px 14px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+.it a{background:#e11d48;color:#fff;text-decoration:none;padding:8px 13px;border-radius:10px;font-size:.8rem;font-weight:700}
+.tg{padding:4px 10px;border-radius:99px;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.mapBox{height:230px;width:100%;border-radius:14px;margin:10px 0;border:1px solid #334155;background:#080b14;overflow:hidden}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:#94a3b8;margin-top:10px}
+.dot{width:8px;height:8px;border-radius:50%;background:#10b981}
+.h{display:none}
 </style>
 </head>
 <body>
+
 <div id="sH" class="c">
-<h1>Hide &amp; Seek GPS</h1><p>Host a room, draw boundaries, and auto-ping Hiders every 5 min.</p>
-<input id="iN" placeholder="Your Name" maxlength="18"><button class="pur w" onclick="init(1)">Host New Game</button>
-<p style="margin:10px 0 8px">— OR JOIN EXISTING ROOM —</p>
-<input id="iC" placeholder="4-Letter Code" maxlength="6" style="text-transform:uppercase;text-align:center;letter-spacing:3px;font-weight:700">
-<button class="blu w" onclick="init(0)">Join Game</button>
+  <h1>Hide &amp; Seek GPS</h1>
+  <p>Host a room, draw play boundaries, and auto-ping Hiders every 5 minutes.</p>
+  <input id="iN" placeholder="Your Name (e.g. Luke)" maxlength="18">
+  <button class="pur w" onclick="init(1)">Host New Game</button>
+  <p style="margin:14px 0 10px;font-size:.76rem;letter-spacing:1px">— OR JOIN EXISTING ROOM —</p>
+  <input id="iC" placeholder="4-Letter Game Code" maxlength="6" style="text-transform:uppercase;text-align:center;letter-spacing:4px;font-weight:800">
+  <button class="blu w" onclick="init(0)">Join Game</button>
 </div>
+
 <div id="sL" class="c h">
-<div class="bx" style="border:2px dashed #7c3aed" onclick="cp()"><div style="font-size:.7rem;color:#94a3b8">GAME CODE (TAP TO COPY)</div><div id="tC" class="cd">----</div><div id="tR" style="font-size:.8rem;color:#38bdf8">Round 1 Lobby</div></div>
-<div class="r"><button class="blu" onclick="role('hider')">Hider</button><button class="red" onclick="role('seeker')">Seeker</button></div>
-<button id="bN" class="ind w" style="font-size:.84rem;padding:10px" onclick="askN()">Enable Ping Alerts &amp; Sound</button>
-<div id="hostZone" class="h" style="margin-top:10px">
-  <p style="margin-bottom:4px;font-weight:700;color:#fff">Draw Play Boundary (Tap corners on map):</p>
-  <div id="mapDraw" class="mapBox"></div>
-  <div class="r"><button class="drk" onclick="undoPt()">Undo Point</button><button class="drk" onclick="clearPts()">Clear Boundary</button></div>
+  <div class="bx cdBox" onclick="cp()">
+    <div style="font-size:.7rem;color:#94a3b8;font-weight:700">GAME CODE (TAP TO COPY)</div>
+    <div id="tC" class="cd">----</div>
+    <div id="tR" style="font-size:.82rem;color:#38bdf8;font-weight:600">Round 1 Lobby</div>
+  </div>
+  <div class="r">
+    <button class="blu" onclick="role('hider')">Hider</button>
+    <button class="red" onclick="role('seeker')">Seeker</button>
+  </div>
+  <button id="bN" class="ind w" style="margin-top:0;margin-bottom:10px" onclick="askN()">Enable Ping Alerts &amp; Sound</button>
+  <div id="hostZone" class="h" style="margin-top:8px">
+    <p style="margin-bottom:4px;font-weight:700;color:#f8fafc;font-size:.85rem">Draw Play Boundary (Tap corners on map):</p>
+    <div id="mapDraw" class="mapBox"></div>
+    <div class="r"><button class="drk" onclick="undoPt()">Undo Point</button><button class="drk" onclick="clearPts()">Clear Boundary</button></div>
+  </div>
+  <div id="lL"></div>
+  <button id="bS" class="grn w h" onclick="hGo()">Start Round</button>
+  <p id="tW" style="margin-top:12px">Waiting for Host to start...</p>
+  <div style="text-align:center"><span class="pill"><span class="dot" id="nDot"></span><span id="nS">Connecting...</span></span></div>
+  <button class="drk w" onclick="location.reload()">Leave Room</button>
 </div>
-<div id="lL"></div><button id="bS" class="grn w h" onclick="hGo()">Start Round</button>
-<p id="tW" style="margin-top:10px">Waiting for Host to start...</p><p id="nS" style="font-size:.75rem;margin-top:8px">Connecting...</p>
-<button class="drk w" onclick="location.reload()">Leave Room</button>
-</div>
+
 <div id="sP" class="c h">
-<div style="text-align:center"><span class="tg blu">Hider</span><h1 id="tH"></h1></div>
-<div class="bx"><div style="font-size:.8rem;color:#94a3b8">Next Automatic Pin In</div><div id="tT" class="tm">05:00</div><div id="tS" style="font-size:.82rem;margin-top:6px">Locking GPS...</div><div id="bSt" style="font-size:.78rem;color:#10b981;margin-top:4px"></div></div>
-<div id="mapHider" class="mapBox"></div>
-<button class="grn w" onclick="ping(1)">Ping Location Now</button>
-<button class="red w" onclick="cgt('tagged')">I Got Caught! (Switch to Seeker)</button>
-<button class="ind w" onclick="sms()">Backup: Text Apple Maps Pin</button>
-<button id="eH" class="amb w h" onclick="hRs()">End Round &amp; Return to Lobby</button>
+  <div style="text-align:center"><span class="tg blu">Hider</span><h1 id="tH" style="margin-top:6px"></h1></div>
+  <div class="bx">
+    <div style="font-size:.8rem;color:#94a3b8">Next Automatic Pin In</div>
+    <div id="tT" class="tm">05:00</div>
+    <div id="tS" style="font-size:.82rem;color:#cbd5e1;margin-top:6px">Locking GPS...</div>
+    <div id="bSt" style="font-size:.78rem;color:#10b981;font-weight:600;margin-top:4px"></div>
+  </div>
+  <div id="mapHider" class="mapBox"></div>
+  <button class="grn w" onclick="ping(1)">Ping Location Now</button>
+  <button class="red w" onclick="cgt('tagged')">I Got Caught! (Switch to Seeker)</button>
+  <button class="ind w" onclick="sms()">Backup: Text Apple Maps Pin</button>
+  <p style="margin-top:8px;font-size:.74rem">Keep app open &amp; unlocked during the round.</p>
+  <button id="eH" class="amb w h" onclick="hRs()">End Round &amp; Return to Lobby</button>
 </div>
+
 <div id="sK" class="c h">
-<div style="text-align:center"><span class="tg red">Seeker</span><h1 id="tK"></h1><p>Live Hider Map &amp; 5-Min Pins</p></div>
-<div id="mapSeek" class="mapBox"></div><div id="lP"><p>Waiting for first ping...</p></div>
-<button id="eS" class="amb w h" onclick="hRs()">End Round &amp; Return to Lobby</button>
+  <div style="text-align:center"><span class="tg red">Seeker</span><h1 id="tK" style="margin-top:6px"></h1><p>Live Hider Map &amp; 5-Min Pins</p></div>
+  <div id="mapSeek" class="mapBox"></div>
+  <div id="lP"><p>Waiting for first ping...</p></div>
+  <button id="eS" class="amb w h" onclick="hRs()">End Round &amp; Return to Lobby</button>
 </div>
 <script>
 const PFX="lukehs27_";
@@ -94,7 +135,7 @@ function drawPoly(id){
   const m=maps[id];if(!m||typeof L==="undefined")return;
   if(polys[id])m.removeLayer(polys[id]);
   if(rm.poly&&rm.poly.length){
-    polys[id]=rm.poly.length>=3?L.polygon(rm.poly,{color:"#8b5cf6",fillOpacity:0.15}).addTo(m):L.polyline(rm.poly,{color:"#8b5cf6"}).addTo(m);
+    polys[id]=rm.poly.length>=3?L.polygon(rm.poly,{color:"#8b5cf6",fillOpacity:0.18}).addTo(m):L.polyline(rm.poly,{color:"#8b5cf6"}).addTo(m);
     if(id!=="mapDraw")m.fitBounds(polys[id].getBounds(),{padding:[20,20]});
   }
 }
@@ -110,12 +151,20 @@ function init(h){
   if(h){
     $("bS").classList.remove("h");$("tW").classList.add("h");$("eH").classList.remove("h");$("eS").classList.remove("h");$("hostZone").classList.remove("h");
     rm={m:"lobby",rnd:1,p:{[n]:{n,r:"none",h:1,out:0}},pins:{},poly:[]};dL();setTimeout(()=>mkMap("mapDraw",1),300);
-    pr=new Peer(PFX+c);pr.on("open",()=>$("nS").textContent="Room "+c+" live");pr.on("error",e=>$("nS").textContent="Error: "+e.type);
+    pr=new Peer(PFX+c);
+    pr.on("open",()=>{$("nDot").style.background="#10b981";$("nS").textContent="Room "+c+" live • Ready";});
+    pr.on("error",e=>{$("nDot").style.background="#f59e0b";$("nS").textContent="Error: "+e.type;});
     pr.on("connection",cn=>{cs[cn.peer]=cn;cn.on("open",()=>cn.send({t:"st",rm}));cn.on("data",m=>onH(m));cn.on("close",()=>delete cs[cn.peer]);});
   }else{
     rm={m:"lobby",rnd:1,p:{[n]:{n,r:"none",h:0,out:0}},pins:{},poly:[]};dL();
-    pr=new Peer();pr.on("open",()=>{hc=pr.connect(PFX+c,{reliable:true});hc.on("open",()=>{$("nS").textContent="Connected ("+c+")";hc.send({t:"j",n,r:"none"});});hc.on("data",m=>{if(m.t==="st")ap(m.rm);});hc.on("close",()=>$("nS").textContent="Disconnected");});
-    pr.on("error",()=>$("nS").textContent="Room not found!");
+    pr=new Peer();
+    pr.on("open",()=>{
+      hc=pr.connect(PFX+c,{reliable:true});
+      hc.on("open",()=>{$("nDot").style.background="#10b981";$("nS").textContent="Connected to Host ("+c+")";hc.send({t:"j",n,r:"none"});});
+      hc.on("data",m=>{if(m.t==="st")ap(m.rm);});
+      hc.on("close",()=>{$("nDot").style.background="#f43f5e";$("nS").textContent="Disconnected";});
+    });
+    pr.on("error",()=>{$("nDot").style.background="#f43f5e";$("nS").textContent="Room not found!";});
   }
 }
 
