@@ -70,86 +70,126 @@ button{flex:1;padding:13px;border-radius:99px;border:0;font-weight:700;font-size
 </div>
 
 <script>
-const BROKER="wss://broker.emqx."+"io:8084/mqtt";
+const KV="https://keyvalue.immanuel."+"co/api/KeyVal/";
+const APP_KEY="luke_hs_2027_";
 const MAPS="https://maps.apple."+"com/?ll=";
 const SEC=300;
-let me={name:"",code:"",host:false,role:"none",c:null},st={mode:"lobby",rnd:1,ts:0},pl={},pins={},client=null,left=SEC,tid=null,mqttReady=false;
+let me={name:"",code:"",host:false,role:"none",c:null},room={mode:"lobby",rnd:1,players:{},pins:{}},left=SEC,tid=null,statusMsg="Connecting...";
 const $=id=>document.getElementById(id);
 const show=id=>["sHome","sLobby","sHider","sSeeker"].forEach(s=>$(s).classList.toggle("hid",s!==id));
-const topic=()=>"luke_hs_2027/"+me.code;
 
-const s=document.createElement("script");
-s.src="https://unpkg."+"com/mqtt/dist/mqtt.min.js";
-s.onload=()=>{mqttReady=true;};
-document.head.appendChild(s);
-
-function pub(t,x={}){
-  if(client&&client.connected){
-    client.publish(topic(),JSON.stringify({t,s:me.name,h:me.host,ts:Date.now(),...x}));
-  }
+async function getRoom(){
+  try{
+    const r=await fetch(`${KV}GetValue/${APP_KEY}${me.code}?_=${Date.now()}`,{cache:"no-store"});
+    if(!r.ok){statusMsg="Server status: "+r.status;return null;}
+    const txt=await r.text();
+    const clean=JSON.parse(txt);
+    statusMsg="Live synced • Room "+me.code;
+    return clean?JSON.parse(clean):null;
+  }catch(e){statusMsg="Sync error: "+e.message;return null;}
 }
 
-function connectBroker(){
-  if(!mqttReady||typeof mqtt==="undefined"){setTimeout(connectBroker,300);return;}
-  client=mqtt.connect(BROKER,{keepalive:30,reconnectPeriod:2000});
-  client.on("connect",()=>{
-    if($("netSt"))$("netSt").textContent="Connected live to room "+me.code;
-    client.subscribe(topic());
-    pub("join",{r:me.role});
-    if(!me.host)pub("who",{});
-  });
-  client.on("error",e=>{if($("netSt"))$("netSt").textContent="Sync error: "+e.message;});
-  client.on("message",(tpc,buf)=>{
-    try{
-      const m=JSON.parse(buf.toString());
-      if(m.t==="who"){pub("join",{r:me.role});if(me.host&&st.mode==="play")pub("start",st);}
-      if(m.t==="join"){pl[m.s]={n:m.s,r:m.r,h:m.h};if(st.mode==="lobby")drawLobby();}
-      if(m.t==="start"&&m.ts>st.ts){st={mode:"play",rnd:m.rnd,ts:m.ts};goPlay();}
-      if(m.t==="reset"&&m.rnd>st.rnd){st={mode:"lobby",rnd:m.rnd,ts:0};goLobby();}
-      if(m.t==="pin"&&m.rnd===st.rnd&&(!pins[m.s]||m.ts>pins[m.s].ts)){pins[m.s]=m;if(me.role==="seeker")drawPins();}
-    }catch(e){}
-  });
+async function saveRoom(data){
+  try{
+    const payload=encodeURIComponent(JSON.stringify(data));
+    const r=await fetch(`${KV}UpdateValue/${APP_KEY}${me.code}/${payload}`,{method:"POST"});
+    statusMsg=r.ok?"Live synced • Room "+me.code:"Save error: "+r.status;
+  }catch(e){statusMsg="Save blocked: "+e.message;}
 }
 
-function initRoom(host){
+async function initRoom(host){
   const name=$("inName").value.trim(),code=host?Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""):$("inCode").value.trim().toUpperCase();
   if(!name||!code)return alert("Enter Name and Code!");
   me={name,code,host,role:"none",c:null};
-  pl[name]={n:name,r:"none",h:host};
   if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(()=>{});
   $("txtCode").textContent=code;
   if(host){$("btnStart").classList.remove("hid");$("txtWait").classList.add("hid");$("endH").classList.remove("hid");$("endS").classList.remove("hid");}
-  show("sLobby");drawLobby();
-  connectBroker();
-  setInterval(()=>pub("join",{r:me.role}),4000);
+  show("sLobby");
+
+  if(host){
+    room={mode:"lobby",rnd:1,players:{[name]:{n:name,r:"none",h:true}},pins:{}};
+    drawLobby();
+    await saveRoom(room);
+  }else{
+    drawLobby();
+    const cur=await getRoom();
+    if(cur){room=cur;}
+    room.players[name]={n:name,r:"none",h:false};
+    drawLobby();
+    await saveRoom(room);
+  }
+  setInterval(syncLoop,2500);
 }
-function setRole(r){me.role=r;pl[me.name]={n:me.name,r,h:me.host};drawLobby();pub("join",{r});}
-function hostStart(){if(me.role==="none")return alert("Pick Hider or Seeker!");st={mode:"play",rnd:st.rnd,ts:Date.now()};pub("start",st);goPlay();}
-function hostReset(){st={mode:"lobby",rnd:st.rnd+1,ts:0};pins={};pub("reset",{rnd:st.rnd});goLobby();}
+
+async function setRole(r){
+  me.role=r;
+  const cur=await getRoom()||room;
+  cur.players[me.name]={n:me.name,r,h:me.host};
+  room=cur;drawLobby();
+  await saveRoom(room);
+}
+
+async function hostStart(){
+  if(me.role==="none")return alert("Pick Hider or Seeker!");
+  const cur=await getRoom()||room;
+  cur.mode="play";cur.pins={};
+  room=cur;
+  await saveRoom(room);
+  goPlay();
+}
+
+async function hostReset(){
+  const cur=await getRoom()||room;
+  cur.mode="lobby";cur.rnd=(cur.rnd||1)+1;cur.pins={};
+  room=cur;
+  await saveRoom(room);
+  goLobby();
+}
 
 function goPlay(){
-  clearInterval(tid);pins={};
+  clearInterval(tid);
   if(me.role==="hider"){
-    $("tHider").textContent=`${me.name} • Round ${st.rnd}`;show("sHider");pingNow(true);
+    $("tHider").textContent=`${me.name} • Round ${room.rnd}`;show("sHider");pingNow(true);
     tid=setInterval(()=>{if(--left<=0){pingNow(true);left=SEC;}$("txtTmr").textContent=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;},1000);
-  }else{$("tSeeker").textContent=`${me.name} • Round ${st.rnd}`;$("listPins").innerHTML="<p>Waiting for first ping...</p>";show("sSeeker");}
+  }else{$("tSeeker").textContent=`${me.name} • Round ${room.rnd}`;drawPins();show("sSeeker");}
 }
-function goLobby(){clearInterval(tid);$("txtRound").textContent=`Round ${st.rnd} Lobby`;show("sLobby");drawLobby();}
+function goLobby(){clearInterval(tid);$("txtRound").textContent=`Round ${room.rnd} Lobby`;show("sLobby");drawLobby();}
 
 function pingNow(rst){
   $("txtSt").textContent="Getting GPS...";
-  navigator.geolocation.getCurrentPosition(p=>{
+  navigator.geolocation.getCurrentPosition(async p=>{
     const lat=p.coords.latitude.toFixed(6),lng=p.coords.longitude.toFixed(6),tm=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-    me.c={lat,lng,tm};pub("pin",{lat,lng,tm,rnd:st.rnd});$("txtSt").textContent=`Last pin sent at ${tm}`;if(rst)left=SEC;
+    me.c={lat,lng,tm};
+    const cur=await getRoom()||room;
+    if(!cur.pins)cur.pins={};
+    cur.pins[me.name]={s:me.name,lat,lng,tm};
+    room=cur;
+    await saveRoom(room);
+    $("txtSt").textContent=`Last pin sent at ${tm}`;if(rst)left=SEC;
   },()=>$("txtSt").textContent="Enable Safari Location in Settings!",{enableHighAccuracy:true,timeout:10000});
 }
 function sendSms(){if(!me.c)return alert("Tap Ping Location Now first!");location.href=`sms:&body=${encodeURIComponent(`Hide & Seek (${me.name} at ${me.c.tm}): ${MAPS}${me.c.lat},${me.c.lng}&q=${me.name}`)}`;}
 
-function drawLobby(){
-  const stTxt=$("netSt")?$("netSt").textContent:`Connecting to room ${me.code}...`;
-  $("listLobby").innerHTML=Object.values(pl).map(p=>`<div class="item"><span><b>${p.n}</b>${p.h?" (Host)":""}</span><span class="tag ${p.r==="hider"?"blu":p.r==="seeker"?"red":"drk"}">${p.r==="none"?"Picking...":p.r}</span></div>`).join("")+`<p id="netSt" style="margin-top:8px;font-size:.75rem;opacity:.7">${stTxt}</p>`;
+async function syncLoop(){
+  const cur=await getRoom();
+  if(!cur)return drawLobby();
+  const wasMode=room.mode,wasRnd=room.rnd;
+  room=cur;
+  if(room.mode==="play"&&wasMode!=="play")goPlay();
+  else if(room.mode==="lobby"&&(wasMode!=="lobby"||room.rnd!==wasRnd))goLobby();
+  else if(room.mode==="lobby")drawLobby();
+  else if(me.role==="seeker")drawPins();
 }
-function drawPins(){const l=Object.values(pins);if(!l.length)return;$("listPins").innerHTML=l.map(p=>`<div class="item"><div><b>${p.s}</b><br><span style="font-size:.78rem;opacity:.75">Ping: ${p.tm}</span></div><a href="${MAPS}${p.lat},${p.lng}&q=${encodeURIComponent(p.s)}" target="_blank">Apple Maps</a></div>`).join("");}
+
+function drawLobby(){
+  const list=Object.values(room.players||{});
+  $("listLobby").innerHTML=list.map(p=>`<div class="item"><span><b>${p.n}</b>${p.h?" (Host)":""}</span><span class="tag ${p.r==="hider"?"blu":p.r==="seeker"?"red":"drk"}">${p.r==="none"?"Picking...":p.r}</span></div>`).join("")+`<p style="margin-top:8px;font-size:.75rem;opacity:.7">${statusMsg}</p>`;
+}
+function drawPins(){
+  const list=Object.values(room.pins||{});
+  if(!list.length){$("listPins").innerHTML="<p>Waiting for first ping...</p>";return;}
+  $("listPins").innerHTML=list.map(p=>`<div class="item"><div><b>${p.s}</b><br><span style="font-size:.78rem;opacity:.75">Ping: ${p.tm}</span></div><a href="${MAPS}${p.lat},${p.lng}&q=${encodeURIComponent(p.s)}" target="_blank">Apple Maps</a></div>`).join("");
+}
 </script>
 </body>
 </html>
