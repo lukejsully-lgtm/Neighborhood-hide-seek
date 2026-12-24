@@ -64,6 +64,11 @@ ld("link",{rel:"stylesheet",href:["https:","","unpkg."+"com","leaflet@1.9.4","di
 ld("script",{src:["https:","","unpkg."+"com","leaflet@1.9.4","dist","leaflet.js"].join("/")});
 ld("script",{src:["https:","","unpkg."+"com","peerjs@1.5.4","dist","peerjs.min.js"].join("/")});
 
+function bp(){try{const x=new(window.AudioContext||window.webkitAudioContext)(),o=x.createOscillator(),g=x.createGain();o.frequency.setValueAtTime(880,x.currentTime);o.frequency.setValueAtTime(1174,x.currentTime+.12);g.gain.setValueAtTime(.25,x.currentTime);g.gain.exponentialRampToValueAtTime(.001,x.currentTime+.35);o.connect(g);g.connect(x.destination);o.start();o.stop(x.currentTime+.36);}catch(e){}if(navigator.vibrate)navigator.vibrate([200,100,200]);}
+function askN(){bp();if("Notification"in window)Notification.requestPermission().then(r=>{$("bN").textContent=r==="granted"?"Alerts & Sound Enabled!":"Sound Enabled (Add to Home Screen)";});else $("bN").textContent="Sound Enabled!";}
+function ntf(t,b){bp();if("Notification"in window&&Notification.permission==="granted")try{new Notification(t,{body:b});}catch(e){}}
+function cp(){if(navigator.clipboard)navigator.clipboard.writeText(me.c);$("tR").textContent="Copied!";setTimeout(()=>$("tR").textContent="Round "+rm.rnd+" Lobby",1200);}
+
 function inPoly(pt,vs){
   let x=pt[0],y=pt[1],inside=false;
   for(let i=0,j=vs.length-1;i<vs.length;j=i++){
