@@ -54,13 +54,16 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;backgr
 <button id="eS" class="amb w h" onclick="hRs()">End Round &amp; Return to Lobby</button>
 </div>
 <script>
+const PFX="lukehs27_";
 const MAPS=["https:","","maps"+"."+"apple.com","?ll="].join("/");
+const TILE=["https:","","tile.openstreetmap.org","{z}","{x}","{y}.png"].join("/");
+const SEC=300;
 let me={n:"",c:"",h:0,r:"none",g:0},rm={m:"lobby",rnd:1,p:{},pins:{},poly:[]},pr=0,hc=0,cs={},lf=SEC,td=0,wid=0,maps={},mk={},polys={};
 const $=i=>document.getElementById(i),sh=i=>["sH","sL","sP","sK"].forEach(s=>$(s).classList.toggle("h",s!==i));
 const ld=(t,a)=>{const e=document.createElement(t);Object.assign(e,a);document.head.appendChild(e);};
 ld("link",{rel:"stylesheet",href:["https:","","unpkg.com","leaflet@1.9.4","dist","leaflet.css"].join("/")});
 ld("script",{src:["https:","","unpkg.com","leaflet@1.9.4","dist","leaflet.js"].join("/")});
-ld("script",{src:["https:","","unpkg.com","peerjs@1.5.4","dist","peerjs.min.js"].join("/")});
+ld("script",{src:["https:","","https://cloudflare.com","ajax","libs","peerjs","1.5.4","peerjs.min.js"].join("/")});
 
 function bp(){try{const x=new(window.AudioContext||window.webkitAudioContext)(),o=x.createOscillator(),g=x.createGain();o.frequency.setValueAtTime(880,x.currentTime);o.frequency.setValueAtTime(1174,x.currentTime+.12);g.gain.setValueAtTime(.25,x.currentTime);g.gain.exponentialRampToValueAtTime(.001,x.currentTime+.35);o.connect(g);g.connect(x.destination);o.start();o.stop(x.currentTime+.36);}catch(e){}if(navigator.vibrate)navigator.vibrate([200,100,200]);}
 function askN(){bp();if("Notification"in window)Notification.requestPermission().then(r=>{$("bN").textContent=r==="granted"?"Alerts & Sound Enabled!":"Sound Enabled (Add to Home Screen)";});else $("bN").textContent="Sound Enabled!";}
@@ -102,7 +105,8 @@ function clearPts(){rm.poly=[];drawPoly("mapDraw");bc();}
 
 function init(h){
   const n=$("iN").value.trim(),c=h?Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""):$("iC").value.trim().toUpperCase();
-  if(!n||!c)return alert("Enter Name and Code!");if(typeof Peer==="undefined")return alert("Loading—tap again in 1 sec!");
+  if(!n||!c)return alert("Enter Name and Code!");
+  if(typeof Peer==="undefined")return alert("Network still loading—wait 2 seconds and tap again!");
   me={n,c,h,r:"none",g:0};if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(()=>{});$("tC").textContent=c;sh("sL");
   if(h){
     $("bS").classList.remove("h");$("tW").classList.add("h");$("eH").classList.remove("h");$("eS").classList.remove("h");$("hostZone").classList.remove("h");
@@ -126,14 +130,15 @@ function onH(m){
 }
 
 function ap(nr){
-  const pm=rm.m,pr2=rm.rnd,op=JSON.stringify(rm.pins||{}),opP=JSON.stringify(rm.p||{});
+  const pm=rm.m,pr2=rm.rnd,op=JSON.stringify(rm.pins||{}),opP=JSON.parse(JSON.stringify(rm.p||{}));
   rm=nr;if(rm.p[me.n])me.r=rm.p[me.n].r;
   if(rm.m==="play"&&pm!=="play")goP();
   else if(rm.m==="lobby"&&(pm!=="lobby"||rm.rnd!==pr2))goL();
   else if(rm.m==="lobby")dL();
   else if(me.r==="seeker"){
     if(JSON.stringify(rm.pins||{})!==op&&Object.keys(rm.pins||{}).length){const l=Object.values(rm.pins).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];ntf("New Hider Pin!",`${l.s} at ${l.tm}`);}
-    if(JSON.stringify(rm.p||{})!==opP){const outP=Object.values(rm.p).find(x=>x.out&&!JSON.parse(opP)[x.n]?.out);if(outP)ntf("Out of Bounds!",`${outP.n} was auto-eliminated!`);}
+    const outP=Object.values(rm.p).find(x=>x.out&&(!opP[x.n]||!opP[x.n].out));
+    if(outP)ntf("Out of Bounds!",`${outP.n} was auto-eliminated!`);
     dP();
   }
 }
